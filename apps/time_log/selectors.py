@@ -3,6 +3,19 @@ from django.db.models import Avg, Subquery
 from .models import ActivityNote, TimeLog
 
 
+# ==============================================================================
+# EQUIVALENT SQL QUERY (SQL JOIN):
+# ------------------------------------------------------------------------------
+# SELECT 
+#     t.id, t.log_date, t.time_in, t.time_out, t.hours_computed, t.status,
+#     p.company_name, p.supervisor_name,
+#     n.description AS activity_note
+# FROM time_log t
+# INNER JOIN ojt_placement p ON t.placement_id = p.id
+# LEFT OUTER JOIN activity_note n ON n.time_log_id = t.id
+# WHERE p.user_id = <user_id>
+# ORDER BY t.log_date DESC, t.time_in DESC;
+# ==============================================================================
 def logs_with_placement_and_note(user):
     """
     JOIN time_log with ojt_placement and activity_note in ONE query.
@@ -21,6 +34,25 @@ def logs_with_placement_and_note(user):
     )
 
 
+# ==============================================================================
+# EQUIVALENT SQL QUERY (SQL SUBQUERY 1 — Above-Average Days):
+# ------------------------------------------------------------------------------
+# SELECT 
+#     t.id, t.log_date, t.hours_computed, t.status,
+#     p.company_name
+# FROM time_log t
+# INNER JOIN ojt_placement p ON t.placement_id = p.id
+# WHERE p.user_id = <user_id>
+#   AND t.hours_computed > 0
+#   AND t.hours_computed > (
+#       -- INNER SUBQUERY: Computes the user's personal average daily hours
+#       SELECT AVG(t2.hours_computed)
+#       FROM time_log t2
+#       INNER JOIN ojt_placement p2 ON t2.placement_id = p2.id
+#       WHERE p2.user_id = <user_id> AND t2.hours_computed > 0
+#   )
+# ORDER BY t.hours_computed DESC, t.log_date DESC;
+# ==============================================================================
 def above_average_logs(user):
     """
     Logs with more hours than this user's average day (SUBQUERY).
@@ -45,6 +77,14 @@ def above_average_logs(user):
     )
 
 
+# ==============================================================================
+# EQUIVALENT SQL QUERY (AGGREGATE — User's Daily Average Hours):
+# ------------------------------------------------------------------------------
+# SELECT AVG(t.hours_computed) AS avg_hours
+# FROM time_log t
+# INNER JOIN ojt_placement p ON t.placement_id = p.id
+# WHERE p.user_id = <user_id> AND t.hours_computed > 0;
+# ==============================================================================
 def average_hours(user):
     """
     Returns the user's average logged hours per day as a Decimal/float,
@@ -57,6 +97,21 @@ def average_hours(user):
     )
 
 
+# ==============================================================================
+# EQUIVALENT SQL QUERY (SQL SUBQUERY 2 — Logs Missing Notes via NOT IN):
+# ------------------------------------------------------------------------------
+# SELECT 
+#     t.id, t.log_date, t.time_in, t.time_out, t.hours_computed, t.status,
+#     p.company_name
+# FROM time_log t
+# INNER JOIN ojt_placement p ON t.placement_id = p.id
+# WHERE p.user_id = <user_id>
+#   AND t.id NOT IN (
+#       -- INNER SUBQUERY: All time_log IDs that already have an activity note
+#       SELECT time_log_id FROM activity_note
+#   )
+# ORDER BY t.log_date DESC, t.time_in DESC;
+# ==============================================================================
 def logs_missing_notes(user):
     """
     Logs whose id is NOT in the set of time_log_ids that have an activity note (SUBQUERY).

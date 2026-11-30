@@ -8,6 +8,7 @@ from django.shortcuts import render, redirect
 
 from apps.placement.models import OJTPlacement
 from apps.time_log.models import TimeLog, ActivityNote
+from apps.time_log.services import calculate_hours
 
 
 @login_required(login_url='login:login')
@@ -90,14 +91,11 @@ def home_view(request):
                 log_date = datetime.date.fromisoformat(log_date_val)
                 t_in = datetime.datetime.strptime(time_in_val, "%H:%M").time()
                 t_out = datetime.datetime.strptime(time_out_val, "%H:%M").time()
-
-                dt_in = datetime.datetime.combine(log_date, t_in)
-                dt_out = datetime.datetime.combine(log_date, t_out)
-                if dt_out <= dt_in:
-                    messages.error(request, 'Time out must be after time in.')
-                    return redirect('home:home')
-
-                computed = round(Decimal((dt_out - dt_in).total_seconds() / 3600.0), 2)
+                computed = calculate_hours(t_in, t_out)
+            except ValueError as exc:
+                msg = str(exc) if "Time out must be after time in." in str(exc) else "Invalid date or time entered. Please verify."
+                messages.error(request, msg)
+                return redirect('home:home')
             except Exception:
                 messages.error(request, 'Invalid date or time entered. Please verify.')
                 return redirect('home:home')
@@ -108,7 +106,7 @@ def home_view(request):
                 time_in=t_in,
                 time_out=t_out,
                 hours_computed=computed,
-                status='approved',
+                status='pending',
             )
 
             if description:

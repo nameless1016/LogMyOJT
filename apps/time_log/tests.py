@@ -7,6 +7,7 @@ from django.urls import reverse
 from apps.placement.models import OJTPlacement
 from apps.time_log.models import ActivityNote, TimeLog
 from apps.time_log import selectors
+from apps.time_log.services import calculate_hours
 
 
 class TimeLogJoinAndSubqueryTests(TestCase):
@@ -298,3 +299,77 @@ class TimeLogJoinAndSubqueryTests(TestCase):
         missing = list(selectors.logs_missing_notes(self.user1))
         self.assertEqual(len(missing), 1)
         self.assertEqual(missing[0].id, log_without_note.id)
+
+
+class CalculateHoursAndDashboardStatusTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username="student_f0",
+            password="testpassword123",
+            first_name="Cara",
+            last_name="Cruz",
+        )
+        self.placement = OJTPlacement.objects.create(
+            user=self.user,
+            company_name="F0 Test Corp",
+            company_address="100 Main St",
+            supervisor_name="Sam Supervisor",
+            supervisor_email="sam@f0.test",
+            required_hours=Decimal("200.00"),
+            start_date=datetime.date(2026, 1, 1),
+            end_date=datetime.date(2026, 6, 30),
+        )
+
+    def test_calculate_hours_table(self):
+        """Table-driven verification of calculate_hours Decimal math and validation."""
+        valid_cases = [
+            ("08:00-17:00", datetime.time(8, 0), datetime.time(17, 0), 0, Decimal("9.00")),
+            ("08:00-12:30", datetime.time(8, 0), datetime.time(12, 30), 0, Decimal("4.50")),
+            ("08:00-17:00 with 60m break", datetime.time(8, 0), datetime.time(17, 0), 60, Decimal("8.00")),
+            ("1 minute", datetime.time(8, 0), datetime.time(8, 1), 0, Decimal("0.02")),
+            ("30 minutes", datetime.time(9, 0), datetime.time(9, 30), 0, Decimal("0.50")),
+            ("20 minutes rounds half up", datetime.time(9, 0), datetime.time(9, 20), 0, Decimal("0.33")),
+            ("40 minutes rounds half up", datetime.time(9, 0), datetime.time(9, 40), 0, Decimal("0.67")),
+            ("15 minutes with 15m break", datetime.time(10, 0), datetime.time(10, 15), 15, Decimal("0.00")),
+            ("08:15-17:45 with 45m break", datetime.time(8, 15), datetime.time(17, 45), 45, Decimal("8.75")),
+        ]
+        for label, t_in, t_out, brk, expected in valid_cases:
+            with self.subTest(case=label):
+                result = calculate_hours(t_in, t_out, break_minutes=brk)
+                self.assertIsInstance(result, Decimal)
+                self.assertEqual(result, expected)
+
+        invalid_cases = [
+            ("end before start", datetime.time(17, 0), datetime.time(8, 0), 0),
+            ("equal start and end", datetime.time(8, 0), datetime.time(8, 0), 0),
+            ("break larger than shift", datetime.time(8, 0), datetime.time(8, 30), 45),
+        ]
+        for label, t_in, t_out, brk in invalid_cases:
+            with self.subTest(case=label):
+                with self.assertRaises(ValueError):
+                    calculate_hours(t_in, t_out, break_minutes=brk)
+
+    def test_dashboard_new_log_is_pending_and_visible_on_logs(self):
+        """A time log created from the dashboard is saved as pending and shown as pending on /logs/."""
+        self.client.force_login(self.user)
+        resp = self.client.post(
+            reverse("home:home"),
+            {
+                "action": "log_time",
+                "log_date": "2026-03-01",
+                "time_in": "08:00",
+                "time_out": "12:30",
+                "description": "Morning orientation",
+            },
+        )
+        self.assertEqual(resp.status_code, 302)
+
+        log = TimeLog.objects.get(placement=self.placement, log_date=datetime.date(2026, 3, 1))
+        self.assertEqual(log.status, "pending")
+        self.assertEqual(log.hours_computed, Decimal("4.50"))
+
+        history_resp = self.client.get(reverse("time_log:history"))
+        self.assertEqual(history_resp.status_code, 200)
+        self.assertContains(history_resp, "Morning orientation")
+        self.assertContains(history_resp, "Pending")
+
