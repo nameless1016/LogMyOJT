@@ -6,7 +6,7 @@ from django.contrib.auth.decorators import login_required
 from django.db.models import Sum
 from django.shortcuts import render, redirect
 
-from apps.placement.models import OJTPlacement
+from apps.placement.services import get_active_placement
 from apps.time_log.models import TimeLog, ActivityNote
 from apps.time_log.services import calculate_hours
 
@@ -16,68 +16,15 @@ def home_view(request):
     """
     Home feature — the student dashboard.
     Displays live OJT progress, hours summary, active placement details,
-    and recent activity logs. Allows setup of initial placement and quick time entry.
+    and recent activity logs. Allows quick time entry.
     """
     profile = getattr(request.user, 'profile', None)
-    placement = OJTPlacement.objects.filter(user=request.user).order_by('-created_at').first()
+    placement = get_active_placement(request.user)
 
     if request.method == 'POST':
-        action = request.POST.get('action', 'save_placement')
+        action = request.POST.get('action', '')
 
-        if action == 'save_placement':
-            company_name = request.POST.get('company_name', '').strip()
-            company_address = request.POST.get('company_address', '').strip()
-            supervisor_name = request.POST.get('supervisor_name', '').strip()
-            supervisor_email = request.POST.get('supervisor_email', '').strip()
-            supervisor_phone = request.POST.get('supervisor_phone', '').strip()
-            required_hours_val = request.POST.get('required_hours', '').strip()
-            start_date_val = request.POST.get('start_date', '').strip()
-            end_date_val = request.POST.get('end_date', '').strip()
-
-            errors = []
-            if not company_name:
-                errors.append('Company name is required.')
-            if not supervisor_name:
-                errors.append('Supervisor name is required.')
-            if not supervisor_email:
-                errors.append('Supervisor email is required.')
-            try:
-                req_hours = Decimal(required_hours_val)
-                if req_hours <= 0:
-                    errors.append('Required hours must be greater than zero.')
-            except Exception:
-                errors.append('Please enter a valid number for required hours.')
-
-            try:
-                start_date = datetime.date.fromisoformat(start_date_val)
-                end_date = datetime.date.fromisoformat(end_date_val)
-                if end_date < start_date:
-                    errors.append('End date must be after start date.')
-            except Exception:
-                errors.append('Please enter valid start and end dates.')
-
-            if errors:
-                for err in errors:
-                    messages.error(request, err)
-                return redirect('home:home')
-
-            if not placement:
-                placement = OJTPlacement(user=request.user)
-
-            placement.company_name = company_name
-            placement.company_address = company_address
-            placement.supervisor_name = supervisor_name
-            placement.supervisor_email = supervisor_email
-            placement.supervisor_phone = supervisor_phone
-            placement.required_hours = req_hours
-            placement.start_date = start_date
-            placement.end_date = end_date
-            placement.save()
-
-            messages.success(request, f"OJT Placement at '{company_name}' updated successfully!")
-            return redirect('home:home')
-
-        elif action == 'log_time':
+        if action == 'log_time':
             if not placement:
                 messages.error(request, 'Please configure your OJT placement first before logging hours.')
                 return redirect('home:home')

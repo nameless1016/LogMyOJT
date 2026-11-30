@@ -1,0 +1,150 @@
+{% extends 'shared/base_app.html' %}
+{% load static %}
+
+{% block title %}OJT Placement · LogMyOJT{% endblock %}
+
+{% block app_css %}
+<link rel="stylesheet" href="{% static 'css/placement/placement.css' %}">
+{% endblock %}
+
+{% block app_content %}
+    <div class="dash-body">
+        <div class="dash-container">
+            {% include 'shared/messages.html' %}
+
+            <div class="dash-header">
+                <div>
+                    <p class="eyebrow">Host Training Establishment</p>
+                    <h2>{% if editing_placement %}OJT Placement Details{% else %}Set Up OJT Placement{% endif %}</h2>
+                </div>
+                <a href="{% url 'home:home' %}" class="btn-ghost-sm">← Back to Dashboard</a>
+            </div>
+
+            {% if not active_placement %}
+            <div class="placement-empty-banner">
+                <span class="brand-mark">NO PLACEMENT YET</span>
+                <p>Enter your host company, supervisor details, required hours, and OJT dates below to begin logging hours.</p>
+            </div>
+            {% endif %}
+
+            <div class="dash-card-panel placement-card">
+                <div class="panel-header">
+                    <div>
+                        {% if editing_placement %}
+                            <span class="badge-status">{% if editing_placement.pk == active_placement.pk %}Active Placement{% else %}Editing Earlier Placement{% endif %}</span>
+                            <h3 class="placement-title">{{ editing_placement.company_name }}</h3>
+                        {% else %}
+                            <h3 class="placement-title">Register Your OJT Placement</h3>
+                        {% endif %}
+                    </div>
+                </div>
+
+                {% if form.non_field_errors %}
+                <div class="messages-container">
+                    {% for error in form.non_field_errors %}
+                        <div class="alert alert-error">{{ error }}</div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                <form method="post" class="placement-form" id="placement-form" novalidate>
+                    {% csrf_token %}
+                    <div class="form-grid-2">
+                        <div class="field">
+                            <label for="{{ form.company_name.id_for_label }}">Company / Host Training Establishment</label>
+                            {{ form.company_name }}
+                            {% if form.company_name.errors %}
+                                <div class="field-error">{{ form.company_name.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="field">
+                            <label for="{{ form.company_address.id_for_label }}">Company Address</label>
+                            {{ form.company_address }}
+                            {% if form.company_address.errors %}
+                                <div class="field-error">{{ form.company_address.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="field">
+                            <label for="{{ form.supervisor_name.id_for_label }}">Supervisor / Mentor Name</label>
+                            {{ form.supervisor_name }}
+                            {% if form.supervisor_name.errors %}
+                                <div class="field-error">{{ form.supervisor_name.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="field">
+                            <label for="{{ form.supervisor_email.id_for_label }}">Supervisor Email</label>
+                            {{ form.supervisor_email }}
+                            {% if form.supervisor_email.errors %}
+                                <div class="field-error">{{ form.supervisor_email.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="field">
+                            <label for="{{ form.supervisor_phone.id_for_label }}">Supervisor Phone (Optional)</label>
+                            {{ form.supervisor_phone }}
+                            {% if form.supervisor_phone.errors %}
+                                <div class="field-error">{{ form.supervisor_phone.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="field">
+                            <label for="{{ form.required_hours.id_for_label }}">Total Required Hours</label>
+                            {{ form.required_hours }}
+                            <div class="field-help">Enter between 1 and 5,000 hours (e.g. 486 or 600).</div>
+                            {% if form.required_hours.errors %}
+                                <div class="field-error">{{ form.required_hours.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="field">
+                            <label for="{{ form.start_date.id_for_label }}">Start Date</label>
+                            {{ form.start_date }}
+                            {% if form.start_date.errors %}
+                                <div class="field-error">{{ form.start_date.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="field">
+                            <label for="{{ form.end_date.id_for_label }}">Estimated End Date</label>
+                            {{ form.end_date }}
+                            {% if form.end_date.errors %}
+                                <div class="field-error">{{ form.end_date.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn-stamp" id="placement-submit-btn">Save Placement</button>
+                        {% if editing_placement and editing_placement.pk != active_placement.pk %}
+                            <a href="{% url 'placement:placement' %}" class="btn-ghost-sm">Back to Active Placement</a>
+                        {% endif %}
+                    </div>
+                </form>
+            </div>
+
+            {% if earlier_placements %}
+            <div class="dash-card-panel earlier-placements-card">
+                <h3 class="panel-heading">Earlier Placements</h3>
+                <div class="earlier-list">
+                    {% for item in earlier_placements %}
+                    <div class="earlier-row">
+                        <div class="earlier-info">
+                            <div class="earlier-company">{{ item.company_name }}</div>
+                            <div class="earlier-meta">{{ item.start_date }} → {{ item.end_date }} &middot; {{ item.required_hours }} hrs &middot; {{ item.supervisor_name }}</div>
+                        </div>
+                        <a href="{% url 'placement:edit' item.pk %}" class="btn-ghost-sm">Edit</a>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}
+
+{% block app_js %}
+<script src="{% static 'js/placement/placement.js' %}"></script>
+{% endblock %}

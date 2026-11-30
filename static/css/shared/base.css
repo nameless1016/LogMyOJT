@@ -188,6 +188,12 @@ body {
   border: 1px solid rgba(27, 42, 65, 0.2);
 }
 
+.alert-warning {
+  background: rgba(193, 98, 45, 0.12);
+  color: var(--stamp-dark);
+  border: 1px solid rgba(193, 98, 45, 0.35);
+}
+
 .field-error {
   font-size: 0.8rem;
   color: var(--error);

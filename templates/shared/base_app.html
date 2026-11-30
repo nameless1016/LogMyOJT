@@ -27,6 +27,7 @@
                     <span class="chip-caret">▾</span>
                 </button>
                 <div class="nav-dropdown" id="nav-dropdown">
+                    <a href="{% url 'placement:placement' %}" class="{% if active_tab == 'placement' %}active{% endif %}">Placement</a>
                     <a href="{% url 'profile:profile' %}" class="{% if active_tab == 'profile' %}active{% endif %}">Profile</a>
                     <a href="{% url 'user_settings:settings' %}" class="{% if active_tab == 'settings' %}active{% endif %}">Settings</a>
                     <div class="dropdown-divider"></div>
