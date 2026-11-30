@@ -24,17 +24,31 @@
                     <p class="eyebrow">Database Join Demonstration</p>
                     <h2>Time Log History</h2>
                 </div>
+                <div class="header-actions">
+                    <a href="{% url 'time_log:create' %}" class="btn-stamp">+ New Entry</a>
+                </div>
             </div>
 
-            <!-- Filter Pills & Total Hours -->
+            <!-- Filter Pills, Date Range & Total Hours -->
             <div class="filter-summary-row">
                 <div class="filter-pills">
-                    <span style="font-family:'IBM Plex Mono',monospace; font-size:0.78rem; color:var(--text-mute); margin-right:0.25rem;">Filter:</span>
-                    <a href="{% url 'time_log:history' %}" class="pill-filter {% if not selected_status %}active{% endif %}">All</a>
-                    <a href="{% url 'time_log:history' %}?status=pending" class="pill-filter {% if selected_status == 'pending' %}active{% endif %}">Pending</a>
-                    <a href="{% url 'time_log:history' %}?status=approved" class="pill-filter {% if selected_status == 'approved' %}active{% endif %}">Approved</a>
-                    <a href="{% url 'time_log:history' %}?status=rejected" class="pill-filter {% if selected_status == 'rejected' %}active{% endif %}">Rejected</a>
+                    <span class="filter-label">Filter:</span>
+                    <a href="{% url 'time_log:history' %}{% if date_from or date_to %}?from={{ date_from }}&to={{ date_to }}{% endif %}" class="pill-filter {% if not selected_status %}active{% endif %}">All</a>
+                    <a href="{% url 'time_log:history' %}?status=pending{% if date_from %}&from={{ date_from }}{% endif %}{% if date_to %}&to={{ date_to }}{% endif %}" class="pill-filter {% if selected_status == 'pending' %}active{% endif %}">Pending</a>
+                    <a href="{% url 'time_log:history' %}?status=approved{% if date_from %}&from={{ date_from }}{% endif %}{% if date_to %}&to={{ date_to }}{% endif %}" class="pill-filter {% if selected_status == 'approved' %}active{% endif %}">Approved</a>
+                    <a href="{% url 'time_log:history' %}?status=rejected{% if date_from %}&from={{ date_from }}{% endif %}{% if date_to %}&to={{ date_to }}{% endif %}" class="pill-filter {% if selected_status == 'rejected' %}active{% endif %}">Rejected</a>
                 </div>
+                <form method="get" class="date-range-form">
+                    {% if selected_status %}<input type="hidden" name="status" value="{{ selected_status }}">{% endif %}
+                    <label for="id_filter_from" class="filter-label">From</label>
+                    <input type="date" id="id_filter_from" name="from" value="{{ date_from }}" class="date-filter-input">
+                    <label for="id_filter_to" class="filter-label">To</label>
+                    <input type="date" id="id_filter_to" name="to" value="{{ date_to }}" class="date-filter-input">
+                    <button type="submit" class="btn-ghost-sm">Apply</button>
+                    {% if date_from or date_to %}
+                        <a href="{% url 'time_log:history' %}{% if selected_status %}?status={{ selected_status }}{% endif %}" class="btn-ghost-sm">Clear</a>
+                    {% endif %}
+                </form>
                 <div class="summary-stat-badge">
                     Total Hours: <strong>{{ total_hours }} hrs</strong>
                 </div>
@@ -54,6 +68,7 @@
                             <th>Hours</th>
                             <th>Status</th>
                             <th>Activity Note</th>
+                            <th>Actions</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -63,7 +78,13 @@
                             <td data-label="Company">{{ log.placement.company_name }}</td>
                             <td data-label="Supervisor">{{ log.placement.supervisor_name }}</td>
                             <td data-label="Time In">{{ log.time_in|time:"h:i A" }}</td>
-                            <td data-label="Time Out">{{ log.time_out|time:"h:i A"|default:"—" }}</td>
+                            <td data-label="Time Out">
+                                {% if log.time_out %}
+                                    {{ log.time_out|time:"h:i A" }}
+                                {% else %}
+                                    <span class="badge-open">Open</span>
+                                {% endif %}
+                            </td>
                             <td class="col-hours" data-label="Hours">{{ log.hours_computed }} h</td>
                             <td data-label="Status">
                                 <span class="badge-status-pill {{ log.status }}">{{ log.status }}</span>
@@ -73,6 +94,18 @@
                                     {{ log.activity_note.description }}
                                 {% else %}
                                     <span class="muted-note">No note</span>
+                                {% endif %}
+                            </td>
+                            <td class="actions-cell" data-label="Actions">
+                                {% if log.status == 'approved' %}
+                                    <span class="locked-badge" title="Approved logs are locked" aria-label="Approved logs are locked">🔒 Locked</span>
+                                {% else %}
+                                    <a href="{% url 'time_log:edit' log.pk %}" class="row-action-link" aria-label="Edit log for {{ log.log_date|date:'Y-m-d' }}">Edit</a>
+                                    <button type="button"
+                                            class="row-action-btn danger btn-delete-log"
+                                            data-delete-url="{% url 'time_log:delete' log.pk %}"
+                                            data-log-date="{{ log.log_date|date:'Y-m-d' }}"
+                                            aria-label="Delete log for {{ log.log_date|date:'Y-m-d' }}">Delete</button>
                                 {% endif %}
                             </td>
                         </tr>
@@ -100,12 +133,12 @@
                 </span>
                 <div class="pagination-links">
                     {% if page_obj.has_previous %}
-                        <a href="?page=1{% if selected_status %}&status={{ selected_status }}{% endif %}">« First</a>
-                        <a href="?page={{ page_obj.previous_page_number }}{% if selected_status %}&status={{ selected_status }}{% endif %}">‹ Prev</a>
+                        <a href="?page=1{% if selected_status %}&status={{ selected_status }}{% endif %}{% if date_from %}&from={{ date_from }}{% endif %}{% if date_to %}&to={{ date_to }}{% endif %}">« First</a>
+                        <a href="?page={{ page_obj.previous_page_number }}{% if selected_status %}&status={{ selected_status }}{% endif %}{% if date_from %}&from={{ date_from }}{% endif %}{% if date_to %}&to={{ date_to }}{% endif %}">‹ Prev</a>
                     {% endif %}
                     {% if page_obj.has_next %}
-                        <a href="?page={{ page_obj.next_page_number }}{% if selected_status %}&status={{ selected_status }}{% endif %}">Next ›</a>
-                        <a href="?page={{ page_obj.paginator.num_pages }}{% if selected_status %}&status={{ selected_status }}{% endif %}">Last »</a>
+                        <a href="?page={{ page_obj.next_page_number }}{% if selected_status %}&status={{ selected_status }}{% endif %}{% if date_from %}&from={{ date_from }}{% endif %}{% if date_to %}&to={{ date_to }}{% endif %}">Next ›</a>
+                        <a href="?page={{ page_obj.paginator.num_pages }}{% if selected_status %}&status={{ selected_status }}{% endif %}{% if date_from %}&from={{ date_from }}{% endif %}{% if date_to %}&to={{ date_to }}{% endif %}">Last »</a>
                     {% endif %}
                 </div>
             </div>
@@ -113,4 +146,25 @@
 
         </div>
     </div>
+
+    <div id="delete-log-modal" class="modal-overlay delete-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="delete-modal-title">Delete Time Log</h3>
+                <button type="button" class="close-btn" id="btn-close-delete-modal" aria-label="Close">&times;</button>
+            </div>
+            <p class="delete-modal-copy">Are you sure you want to delete your time log for <strong id="delete-log-date"></strong>? This cannot be undone.</p>
+            <form method="post" id="delete-log-form">
+                {% csrf_token %}
+                <div class="form-actions">
+                    <button type="submit" class="btn-stamp btn-danger" id="btn-confirm-delete-log">Delete Log</button>
+                    <button type="button" class="btn-ghost-sm" id="btn-cancel-delete-modal">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+{% endblock %}
+
+{% block app_js %}
+<script src="{% static 'js/time_log/time_log.js' %}"></script>
 {% endblock %}

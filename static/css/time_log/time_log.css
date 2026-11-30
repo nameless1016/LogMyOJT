@@ -349,3 +349,97 @@ body.dark-mode .sql-caption {
     text-align: right;
   }
 }
+
+/* Date range filter & row actions */
+.filter-label {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.78rem;
+  color: var(--text-mute);
+}
+
+.date-range-form {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.date-filter-input {
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--card-border);
+  border-radius: 4px;
+  background: var(--input-bg, #ffffff);
+  color: var(--text);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.78rem;
+}
+
+.badge-open {
+  display: inline-block;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.15rem 0.45rem;
+  border-radius: 4px;
+  background: rgba(193, 98, 45, 0.15);
+  color: var(--stamp);
+}
+
+.actions-cell {
+  white-space: nowrap;
+}
+
+.row-action-link,
+.row-action-btn {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.76rem;
+  padding: 0.2rem 0.45rem;
+  border-radius: 4px;
+  border: 1px solid var(--card-border);
+  background: transparent;
+  color: var(--ink);
+  text-decoration: none;
+  cursor: pointer;
+  margin-right: 0.25rem;
+}
+
+.row-action-link:hover,
+.row-action-btn:hover {
+  border-color: var(--stamp);
+  color: var(--stamp);
+}
+
+.row-action-btn.danger:hover {
+  border-color: var(--error);
+  color: var(--error);
+}
+
+.locked-badge {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.75rem;
+  color: var(--text-mute);
+  cursor: help;
+}
+
+.delete-modal-overlay {
+  display: none;
+}
+
+.delete-modal-copy {
+  color: var(--text);
+  font-size: 0.92rem;
+  margin: 0.75rem 0 1.25rem;
+}
+
+.btn-danger {
+  background: var(--error);
+}
+
+.btn-danger:hover {
+  background: #8f2a20;
+}
+
+.btn-stamp:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}

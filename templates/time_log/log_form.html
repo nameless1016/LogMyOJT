@@ -1,0 +1,93 @@
+{% extends 'shared/base_app.html' %}
+{% load static %}
+
+{% block title %}{% if is_edit %}Edit Time Log{% else %}New Time Log{% endif %} · LogMyOJT{% endblock %}
+
+{% block app_css %}
+<link rel="stylesheet" href="{% static 'css/time_log/time_log.css' %}">
+{% endblock %}
+
+{% block app_content %}
+    <div class="dash-body">
+        <div class="dash-container">
+            {% include 'shared/messages.html' %}
+
+            <div class="dash-header">
+                <div>
+                    <p class="eyebrow">{{ placement.company_name }}</p>
+                    <h2>{% if is_edit %}Edit Time Log{% else %}New Time Log Entry{% endif %}</h2>
+                </div>
+                <a href="{% url 'time_log:history' %}" class="btn-ghost-sm">← Back to Time Logs</a>
+            </div>
+
+            <div class="dash-card-panel">
+                {% if form.non_field_errors %}
+                <div class="messages-container">
+                    {% for error in form.non_field_errors %}
+                        <div class="alert alert-error">{{ error }}</div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                <form method="post" id="time-log-page-form" novalidate>
+                    {% csrf_token %}
+                    <div class="form-grid-2">
+                        <div class="field">
+                            <label for="{{ form.log_date.id_for_label }}">Log Date</label>
+                            {{ form.log_date }}
+                            <div class="field-help">Must be between {{ placement.start_date }} and {{ placement.end_date }}.</div>
+                            {% if form.log_date.errors %}
+                                <div class="field-error">{{ form.log_date.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="field">
+                            <label for="{{ form.break_minutes.id_for_label }}">Break (minutes)</label>
+                            {{ form.break_minutes }}
+                            <div class="field-help">0 to 240 minutes (unpaid break).</div>
+                            {% if form.break_minutes.errors %}
+                                <div class="field-error">{{ form.break_minutes.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="field">
+                            <label for="{{ form.time_in.id_for_label }}">Time In</label>
+                            {{ form.time_in }}
+                            {% if form.time_in.errors %}
+                                <div class="field-error">{{ form.time_in.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="field">
+                            <label for="{{ form.time_out.id_for_label }}">Time Out</label>
+                            {{ form.time_out }}
+                            {% if form.time_out.errors %}
+                                <div class="field-error">{{ form.time_out.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="field">
+                        <label for="{{ form.note.id_for_label }}">Activity Note (Optional)</label>
+                        {{ form.note }}
+                        <div class="field-help">Max 1,000 characters.</div>
+                        {% if form.note.errors %}
+                            <div class="field-error">{{ form.note.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn-stamp" id="log-form-submit-btn">
+                            {% if is_edit %}Save Changes{% else %}Save Time Log{% endif %}
+                        </button>
+                        <a href="{% url 'time_log:history' %}" class="btn-ghost-sm">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block app_js %}
+<script src="{% static 'js/time_log/time_log.js' %}"></script>
+{% endblock %}

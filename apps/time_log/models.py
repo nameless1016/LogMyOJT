@@ -13,6 +13,7 @@ class TimeLog(models.Model):
     log_date = models.DateField()
     time_in = models.TimeField()
     time_out = models.TimeField(null=True, blank=True)
+    break_minutes = models.PositiveSmallIntegerField(default=0)
     hours_computed = models.DecimalField(max_digits=4, decimal_places=2, default=0)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
     created_at = models.DateTimeField(auto_now_add=True)
@@ -20,6 +21,12 @@ class TimeLog(models.Model):
 
     class Meta:
         db_table = 'time_log'
+        constraints = [
+            models.UniqueConstraint(
+                fields=['placement', 'log_date'],
+                name='unique_log_per_day',
+            ),
+        ]
 
     def __str__(self):
         return f"{self.placement.user.username} — {self.log_date}"

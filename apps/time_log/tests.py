@@ -5,9 +5,18 @@ from django.test import TestCase
 from django.urls import reverse
 
 from apps.placement.models import OJTPlacement
+from apps.time_log.forms import TimeLogForm
 from apps.time_log.models import ActivityNote, TimeLog
 from apps.time_log import selectors
-from apps.time_log.services import calculate_hours
+from apps.time_log.services import (
+    ApprovedLogLockedError,
+    calculate_hours,
+    clock_in,
+    clock_out,
+    create_log,
+    delete_log,
+    update_log,
+)
 
 
 class TimeLogJoinAndSubqueryTests(TestCase):
@@ -350,16 +359,16 @@ class CalculateHoursAndDashboardStatusTests(TestCase):
                     calculate_hours(t_in, t_out, break_minutes=brk)
 
     def test_dashboard_new_log_is_pending_and_visible_on_logs(self):
-        """A time log created from the dashboard is saved as pending and shown as pending on /logs/."""
+        """A time log created from the dashboard modal (posting to time_log:create) is pending and shown on /logs/."""
         self.client.force_login(self.user)
         resp = self.client.post(
-            reverse("home:home"),
+            reverse("time_log:create"),
             {
-                "action": "log_time",
                 "log_date": "2026-03-01",
                 "time_in": "08:00",
                 "time_out": "12:30",
-                "description": "Morning orientation",
+                "break_minutes": "0",
+                "note": "Morning orientation",
             },
         )
         self.assertEqual(resp.status_code, 302)
@@ -410,5 +419,331 @@ class SharedBaseTemplateTests(TestCase):
                 resp = self.client.get(reverse(url_name))
                 self.assertEqual(resp.status_code, 200)
                 self.assertContains(resp, "LOG·MY·OJT")
+
+
+class TimeLogManagementTests(TestCase):
+    def setUp(self):
+        from django.utils import timezone
+
+        self.today = timezone.localdate()
+        self.user_a = User.objects.create_user(
+            username="student_f3_a",
+            password="testpassword123",
+            first_name="Eva",
+            last_name="Lim",
+        )
+        self.placement_a = OJTPlacement.objects.create(
+            user=self.user_a,
+            company_name="Alpha Corp",
+            company_address="1 Alpha Way",
+            supervisor_name="Sup A",
+            supervisor_email="supa@alpha.test",
+            required_hours=Decimal("400.00"),
+            start_date=self.today - datetime.timedelta(days=60),
+            end_date=self.today + datetime.timedelta(days=60),
+        )
+        self.user_b = User.objects.create_user(
+            username="student_f3_b",
+            password="testpassword123",
+            first_name="Liam",
+            last_name="Tan",
+        )
+        self.placement_b = OJTPlacement.objects.create(
+            user=self.user_b,
+            company_name="Beta Corp",
+            company_address="2 Beta Way",
+            supervisor_name="Sup B",
+            supervisor_email="supb@beta.test",
+            required_hours=Decimal("400.00"),
+            start_date=self.today - datetime.timedelta(days=60),
+            end_date=self.today + datetime.timedelta(days=60),
+        )
+
+    def _form_data(self, **overrides):
+        data = {
+            "log_date": (self.today - datetime.timedelta(days=1)).isoformat(),
+            "time_in": "08:00",
+            "time_out": "17:00",
+            "break_minutes": "60",
+            "note": "Worked on API endpoints",
+        }
+        data.update(overrides)
+        return data
+
+    def test_form_valid_with_break_and_note(self):
+        form = TimeLogForm(data=self._form_data(), placement=self.placement_a)
+        self.assertTrue(form.is_valid(), form.errors)
+
+    def test_form_rejects_future_date(self):
+        future = (self.today + datetime.timedelta(days=1)).isoformat()
+        form = TimeLogForm(data=self._form_data(log_date=future), placement=self.placement_a)
+        self.assertFalse(form.is_valid())
+        self.assertIn("log_date", form.errors)
+
+    def test_form_rejects_before_placement_start(self):
+        before = (self.placement_a.start_date - datetime.timedelta(days=1)).isoformat()
+        form = TimeLogForm(data=self._form_data(log_date=before), placement=self.placement_a)
+        self.assertFalse(form.is_valid())
+        self.assertIn("log_date", form.errors)
+
+    def test_form_rejects_after_placement_end(self):
+        # Set placement end_date in the past so log_date can be <= today yet > end_date
+        self.placement_a.end_date = self.today - datetime.timedelta(days=5)
+        self.placement_a.save()
+        after = (self.today - datetime.timedelta(days=2)).isoformat()
+        form = TimeLogForm(data=self._form_data(log_date=after), placement=self.placement_a)
+        self.assertFalse(form.is_valid())
+        self.assertIn("log_date", form.errors)
+
+    def test_form_rejects_time_out_before_or_equal_time_in(self):
+        for t_out in ("08:00", "07:30"):
+            with self.subTest(time_out=t_out):
+                form = TimeLogForm(data=self._form_data(time_out=t_out), placement=self.placement_a)
+                self.assertFalse(form.is_valid())
+                self.assertIn("time_out", form.errors)
+
+    def test_form_rejects_break_minutes_out_of_range(self):
+        for bad_break in ("-1", "241"):
+            with self.subTest(break_minutes=bad_break):
+                form = TimeLogForm(data=self._form_data(break_minutes=bad_break), placement=self.placement_a)
+                self.assertFalse(form.is_valid())
+                self.assertIn("break_minutes", form.errors)
+
+    def test_form_rejects_net_hours_below_0_25_or_above_16(self):
+        # 10 minutes = 0.17 hrs < 0.25
+        form_short = TimeLogForm(
+            data=self._form_data(time_in="08:00", time_out="08:10", break_minutes="0"),
+            placement=self.placement_a,
+        )
+        self.assertFalse(form_short.is_valid())
+        self.assertTrue(form_short.non_field_errors())
+
+        # 17 hours > 16.00
+        form_long = TimeLogForm(
+            data=self._form_data(time_in="05:00", time_out="22:00", break_minutes="0"),
+            placement=self.placement_a,
+        )
+        self.assertFalse(form_long.is_valid())
+        self.assertTrue(form_long.non_field_errors())
+
+    def test_form_rejects_note_over_1000_chars(self):
+        form = TimeLogForm(data=self._form_data(note="x" * 1001), placement=self.placement_a)
+        self.assertFalse(form.is_valid())
+        self.assertIn("note", form.errors)
+
+    def test_form_rejects_duplicate_day_with_friendly_date_error(self):
+        dup_date = self.today - datetime.timedelta(days=2)
+        TimeLog.objects.create(
+            placement=self.placement_a,
+            log_date=dup_date,
+            time_in=datetime.time(8, 0),
+            time_out=datetime.time(17, 0),
+            hours_computed=Decimal("9.00"),
+            status="pending",
+        )
+        form = TimeLogForm(data=self._form_data(log_date=dup_date.isoformat()), placement=self.placement_a)
+        self.assertFalse(form.is_valid())
+        self.assertIn("log_date", form.errors)
+        self.assertIn(dup_date.isoformat(), form.errors["log_date"][0])
+
+    def test_edit_pending_log_succeeds(self):
+        log = TimeLog.objects.create(
+            placement=self.placement_a,
+            log_date=self.today - datetime.timedelta(days=3),
+            time_in=datetime.time(8, 0),
+            time_out=datetime.time(17, 0),
+            break_minutes=0,
+            hours_computed=Decimal("9.00"),
+            status="pending",
+        )
+        self.client.force_login(self.user_a)
+        resp = self.client.post(
+            reverse("time_log:edit", args=[log.pk]),
+            self._form_data(
+                log_date=log.log_date.isoformat(),
+                time_in="08:00",
+                time_out="17:00",
+                break_minutes="60",
+                note="Updated note",
+            ),
+        )
+        self.assertRedirects(resp, reverse("time_log:history"))
+        log.refresh_from_db()
+        self.assertEqual(log.hours_computed, Decimal("8.00"))
+        self.assertEqual(log.break_minutes, 60)
+        self.assertEqual(log.status, "pending")
+        self.assertEqual(log.activity_note.description, "Updated note")
+
+    def test_rejected_log_resets_to_pending_after_edit(self):
+        log = TimeLog.objects.create(
+            placement=self.placement_a,
+            log_date=self.today - datetime.timedelta(days=4),
+            time_in=datetime.time(8, 0),
+            time_out=datetime.time(12, 0),
+            hours_computed=Decimal("4.00"),
+            status="rejected",
+        )
+        self.client.force_login(self.user_a)
+        resp = self.client.post(
+            reverse("time_log:edit", args=[log.pk]),
+            self._form_data(
+                log_date=log.log_date.isoformat(),
+                time_in="08:00",
+                time_out="13:00",
+                break_minutes="0",
+                note="Fixed hours",
+            ),
+        )
+        self.assertRedirects(resp, reverse("time_log:history"))
+        log.refresh_from_db()
+        self.assertEqual(log.status, "pending")
+        self.assertEqual(log.hours_computed, Decimal("5.00"))
+
+    def test_approved_log_cannot_be_edited_or_deleted(self):
+        log = TimeLog.objects.create(
+            placement=self.placement_a,
+            log_date=self.today - datetime.timedelta(days=5),
+            time_in=datetime.time(8, 0),
+            time_out=datetime.time(17, 0),
+            hours_computed=Decimal("9.00"),
+            status="approved",
+        )
+        with self.assertRaises(ApprovedLogLockedError):
+            update_log(log, {
+                "log_date": log.log_date,
+                "time_in": datetime.time(8, 0),
+                "time_out": datetime.time(16, 0),
+                "break_minutes": 0,
+                "note": "Attempt",
+            })
+        with self.assertRaises(ApprovedLogLockedError):
+            delete_log(log)
+
+        self.client.force_login(self.user_a)
+        edit_resp = self.client.get(reverse("time_log:edit", args=[log.pk]), follow=True)
+        self.assertContains(edit_resp, "Approved logs are locked")
+        del_resp = self.client.post(reverse("time_log:delete", args=[log.pk]), follow=True)
+        self.assertContains(del_resp, "Approved logs cannot be deleted")
+        self.assertTrue(TimeLog.objects.filter(pk=log.pk).exists())
+
+    def test_delete_pending_log_post_only(self):
+        log = TimeLog.objects.create(
+            placement=self.placement_a,
+            log_date=self.today - datetime.timedelta(days=6),
+            time_in=datetime.time(8, 0),
+            time_out=datetime.time(17, 0),
+            hours_computed=Decimal("9.00"),
+            status="pending",
+        )
+        self.client.force_login(self.user_a)
+        get_resp = self.client.get(reverse("time_log:delete", args=[log.pk]))
+        self.assertEqual(get_resp.status_code, 405)
+
+        post_resp = self.client.post(reverse("time_log:delete", args=[log.pk]))
+        self.assertRedirects(post_resp, reverse("time_log:history"))
+        self.assertFalse(TimeLog.objects.filter(pk=log.pk).exists())
+
+    def test_clock_in_and_clock_out_flow(self):
+        from django.utils import timezone
+
+        t_in_dt = timezone.make_aware(datetime.datetime.combine(self.today, datetime.time(8, 0)))
+        t_out_dt = timezone.make_aware(datetime.datetime.combine(self.today, datetime.time(12, 30)))
+
+        open_log = clock_in(self.placement_a, now=t_in_dt)
+        self.assertIsNone(open_log.time_out)
+        self.assertEqual(open_log.hours_computed, Decimal("0.00"))
+        self.assertEqual(open_log.status, "pending")
+
+        self.client.force_login(self.user_a)
+        hist_resp = self.client.get(reverse("time_log:history"))
+        self.assertContains(hist_resp, "Open")
+
+        closed_log = clock_out(self.placement_a, now=t_out_dt)
+        self.assertEqual(closed_log.time_out, datetime.time(12, 30))
+        self.assertEqual(closed_log.hours_computed, Decimal("4.50"))
+
+    def test_previous_day_open_log_blocks_clock_in_and_shows_dashboard_banner(self):
+        prev_day = self.today - datetime.timedelta(days=1)
+        prev_log = TimeLog.objects.create(
+            placement=self.placement_a,
+            log_date=prev_day,
+            time_in=datetime.time(8, 0),
+            time_out=None,
+            hours_computed=Decimal("0.00"),
+            status="pending",
+        )
+        self.client.force_login(self.user_a)
+        resp = self.client.post(reverse("time_log:clock_in"), follow=True)
+        self.assertContains(resp, "open log")
+        self.assertContains(resp, reverse("time_log:edit", args=[prev_log.pk]))
+
+    def test_user_b_gets_404_on_user_a_log_edit_and_delete(self):
+        log_a = TimeLog.objects.create(
+            placement=self.placement_a,
+            log_date=self.today - datetime.timedelta(days=7),
+            time_in=datetime.time(8, 0),
+            time_out=datetime.time(17, 0),
+            hours_computed=Decimal("9.00"),
+            status="pending",
+        )
+        self.client.force_login(self.user_b)
+        self.assertEqual(self.client.get(reverse("time_log:edit", args=[log_a.pk])).status_code, 404)
+        self.assertEqual(self.client.post(reverse("time_log:edit", args=[log_a.pk]), self._form_data()).status_code, 404)
+        self.assertEqual(self.client.post(reverse("time_log:delete", args=[log_a.pk])).status_code, 404)
+
+    def test_date_range_filter_on_history(self):
+        d1 = self.today - datetime.timedelta(days=10)
+        d2 = self.today - datetime.timedelta(days=5)
+        TimeLog.objects.create(
+            placement=self.placement_a, log_date=d1,
+            time_in=datetime.time(8, 0), time_out=datetime.time(12, 0), hours_computed=Decimal("4.00"),
+        )
+        TimeLog.objects.create(
+            placement=self.placement_a, log_date=d2,
+            time_in=datetime.time(8, 0), time_out=datetime.time(17, 0), hours_computed=Decimal("9.00"),
+        )
+        self.client.force_login(self.user_a)
+        resp = self.client.get(reverse("time_log:history") + f"?from={d2.isoformat()}&to={d2.isoformat()}")
+        self.assertEqual(len(resp.context["page_obj"]), 1)
+        self.assertEqual(resp.context["total_hours"], Decimal("9.00"))
+
+        bad_resp = self.client.get(reverse("time_log:history") + "?from=not-a-date")
+        self.assertEqual(bad_resp.status_code, 200)
+        self.assertContains(bad_resp, "Invalid")
+
+    def test_history_query_count_constant_for_10_rows(self):
+        from apps.user_settings.models import UserSettings
+
+        UserSettings.objects.get_or_create(user=self.user_a)
+        self.client.force_login(self.user_a)
+        for i in range(1, 3):
+            log = TimeLog.objects.create(
+                placement=self.placement_a,
+                log_date=self.today - datetime.timedelta(days=i),
+                time_in=datetime.time(8, 0),
+                time_out=datetime.time(17, 0),
+                hours_computed=Decimal("9.00"),
+            )
+            ActivityNote.objects.create(time_log=log, description=f"Note {i}")
+
+        with self.assertNumQueries(7):
+            resp_small = self.client.get(reverse("time_log:history"))
+            self.assertEqual(resp_small.status_code, 200)
+
+        for i in range(3, 11):
+            log = TimeLog.objects.create(
+                placement=self.placement_a,
+                log_date=self.today - datetime.timedelta(days=i),
+                time_in=datetime.time(8, 0),
+                time_out=datetime.time(17, 0),
+                hours_computed=Decimal("9.00"),
+            )
+            ActivityNote.objects.create(time_log=log, description=f"Note {i}")
+
+        with self.assertNumQueries(7):
+            resp_ten = self.client.get(reverse("time_log:history"))
+            self.assertEqual(resp_ten.status_code, 200)
+            self.assertEqual(len(resp_ten.context["page_obj"]), 10)
+
 
 

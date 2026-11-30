@@ -1,6 +1,6 @@
 // Home feature JS — interactive student dashboard.
-// Controls Log Hours modal, Placement Drawer toggles, and progress bar animation.
-// Owns only Home-screen behavior.
+// Controls accessible Log Hours modal (aria-modal, focus trap, Escape, focus return)
+// and progress bar animation.
 
 document.addEventListener('DOMContentLoaded', function () {
   const btnToggleLog = document.querySelector('#btn-toggle-log');
@@ -8,27 +8,36 @@ document.addEventListener('DOMContentLoaded', function () {
   const logModal = document.querySelector('#log-modal');
   const btnCloseLogModal = document.querySelector('#btn-close-log-modal');
   const btnCancelLogModal = document.querySelector('#btn-cancel-log-modal');
+  const timeLogForm = document.querySelector('#time-log-form');
+  const btnSubmitLogModal = document.querySelector('#btn-submit-log-modal');
+  let lastTrigger = null;
 
-  const btnToggleEdit = document.querySelector('#btn-toggle-edit-placement');
-  const editDrawer = document.querySelector('#placement-edit-drawer');
-  const btnClosePlacementDrawer = document.querySelector('#btn-close-placement-drawer');
-  const btnCancelPlacementDrawer = document.querySelector('#btn-cancel-placement-drawer');
+  function openLogModal(trigger) {
+    if (!logModal) return;
+    lastTrigger = trigger || document.activeElement;
+    logModal.style.display = 'flex';
+    const firstInput = logModal.querySelector('#id_log_date');
+    if (firstInput) firstInput.focus();
+  }
 
-  function openLogModal() {
-    if (logModal) {
-      logModal.style.display = 'flex';
-      const timeIn = document.querySelector('#id_time_in');
-      if (timeIn) timeIn.focus();
+  function closeLogModal() {
+    if (!logModal) return;
+    logModal.style.display = 'none';
+    if (lastTrigger && typeof lastTrigger.focus === 'function') {
+      lastTrigger.focus();
+      lastTrigger = null;
     }
   }
 
-  // Open Log Modal
-  if (btnToggleLog) btnToggleLog.addEventListener('click', openLogModal);
-  if (btnOpenFirstLog) btnOpenFirstLog.addEventListener('click', openLogModal);
-
-  // Close Log Modal
-  function closeLogModal() {
-    if (logModal) logModal.style.display = 'none';
+  if (btnToggleLog) {
+    btnToggleLog.addEventListener('click', function () {
+      openLogModal(btnToggleLog);
+    });
+  }
+  if (btnOpenFirstLog) {
+    btnOpenFirstLog.addEventListener('click', function () {
+      openLogModal(btnOpenFirstLog);
+    });
   }
 
   if (btnCloseLogModal) btnCloseLogModal.addEventListener('click', closeLogModal);
@@ -38,34 +47,36 @@ document.addEventListener('DOMContentLoaded', function () {
     logModal.addEventListener('click', function (e) {
       if (e.target === logModal) closeLogModal();
     });
-  }
 
-  function closeEditDrawer() {
-    if (editDrawer) editDrawer.style.display = 'none';
-  }
-
-  if (btnClosePlacementDrawer) btnClosePlacementDrawer.addEventListener('click', closeEditDrawer);
-  if (btnCancelPlacementDrawer) btnCancelPlacementDrawer.addEventListener('click', closeEditDrawer);
-
-  // Toggle Edit Placement Drawer
-  if (btnToggleEdit && editDrawer) {
-    btnToggleEdit.addEventListener('click', function () {
-      if (editDrawer.style.display === 'none' || !editDrawer.style.display) {
-        editDrawer.style.display = 'block';
-        editDrawer.scrollIntoView({ behavior: 'smooth' });
-      } else {
-        closeEditDrawer();
+    logModal.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        closeLogModal();
+        return;
+      }
+      if (e.key === 'Tab') {
+        const focusables = logModal.querySelectorAll(
+          'button:not([disabled]), input:not([disabled]), textarea:not([disabled]), [href]'
+        );
+        if (!focusables.length) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     });
   }
 
-  // Keyboard shortcut: Escape closes modal/drawer
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') {
-      closeLogModal();
-      if (editDrawer) editDrawer.style.display = 'none';
-    }
-  });
+  if (timeLogForm && btnSubmitLogModal) {
+    timeLogForm.addEventListener('submit', function () {
+      btnSubmitLogModal.disabled = true;
+      btnSubmitLogModal.textContent = 'Saving...';
+    });
+  }
 
   // Smooth progress bar fill
   const progressBar = document.querySelector('.progress-bar-fill');

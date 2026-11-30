@@ -18,11 +18,31 @@
                     <h2>Welcome, {{ request.user.first_name }} {{ request.user.last_name }}.</h2>
                 </div>
                 {% if placement %}
-                <div class="header-actions">
+                <div class="header-actions" style="display:flex; gap:0.65rem; flex-wrap:wrap; align-items:center;">
+                    {% if today_open_log %}
+                    <form method="post" action="{% url 'time_log:clock_out' %}" style="margin:0;">
+                        {% csrf_token %}
+                        <button type="submit" class="btn-ghost-sm">Clock Out</button>
+                    </form>
+                    {% else %}
+                    <form method="post" action="{% url 'time_log:clock_in' %}" style="margin:0;">
+                        {% csrf_token %}
+                        <button type="submit" class="btn-ghost-sm">Clock In</button>
+                    </form>
+                    {% endif %}
                     <button type="button" class="btn-stamp" id="btn-toggle-log">+ Log Hours</button>
                 </div>
                 {% endif %}
             </div>
+
+            {% if prev_open_log %}
+            <div class="alert alert-warning" role="status">
+                <span class="alert-text">
+                    You have an open time log from <strong>{{ prev_open_log.log_date }}</strong> with no time out.
+                </span>
+                <a href="{% url 'time_log:edit' prev_open_log.pk %}" class="btn-ghost-sm">Fix open log</a>
+            </div>
+            {% endif %}
 
             {% if placement %}
             <!-- Placement Summary & Metrics -->
@@ -100,7 +120,10 @@
                         <div class="ledger-row-home">
                             <div class="row-meta">
                                 <span class="day-badge">{{ log.log_date|date:"M d" }}</span>
-                                <span class="time-range">{{ log.time_in|time:"h:i A" }} → {{ log.time_out|time:"h:i A" }}</span>
+                                <span class="time-range">
+                                    {{ log.time_in|time:"h:i A" }} →
+                                    {% if log.time_out %}{{ log.time_out|time:"h:i A" }}{% else %}Open{% endif %}
+                                </span>
                             </div>
                             <div class="row-hours">{{ log.hours_computed }} hrs</div>
                             <span class="status ok">{{ log.status }}</span>
@@ -120,20 +143,23 @@
             </div>
 
             <!-- Log Hours Modal -->
-            <div id="log-modal" class="modal-overlay" style="display: none;">
+            <div id="log-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="log-modal-title" style="display: none;">
                 <div class="modal-content">
                     <div class="modal-header">
-                        <h3>Log Daily OJT Hours</h3>
-                        <button type="button" class="close-btn" id="btn-close-log-modal">&times;</button>
+                        <h3 id="log-modal-title">Log Daily OJT Hours</h3>
+                        <button type="button" class="close-btn" id="btn-close-log-modal" aria-label="Close">&times;</button>
                     </div>
-                    <form method="post" id="time-log-form">
+                    <form method="post" action="{% url 'time_log:create' %}" id="time-log-form">
                         {% csrf_token %}
-                        <input type="hidden" name="action" value="log_time">
-                        <div class="field">
-                            <label for="id_log_date">Log Date</label>
-                            <input type="date" id="id_log_date" name="log_date" class="form-input" value="{{ stats.today }}" required>
-                        </div>
                         <div class="form-grid-2">
+                            <div class="field">
+                                <label for="id_log_date">Log Date</label>
+                                <input type="date" id="id_log_date" name="log_date" class="form-input" value="{{ stats.today }}" required>
+                            </div>
+                            <div class="field">
+                                <label for="id_break_minutes">Break (minutes)</label>
+                                <input type="number" id="id_break_minutes" name="break_minutes" class="form-input" value="0" min="0" max="240">
+                            </div>
                             <div class="field">
                                 <label for="id_time_in">Time In</label>
                                 <input type="time" id="id_time_in" name="time_in" class="form-input" value="08:00" required>
@@ -144,11 +170,11 @@
                             </div>
                         </div>
                         <div class="field">
-                            <label for="id_log_desc">Activity Summary / Accomplishments</label>
-                            <textarea id="id_log_desc" name="description" class="form-input" rows="3" placeholder="Tasks completed today (e.g. backend API endpoints, daily standup)..." required></textarea>
+                            <label for="id_log_desc">Activity Summary / Accomplishments (Optional)</label>
+                            <textarea id="id_log_desc" name="note" class="form-input" rows="3" maxlength="1000" placeholder="Tasks completed today (e.g. backend API endpoints, daily standup)..."></textarea>
                         </div>
                         <div class="form-actions">
-                            <button type="submit" class="btn-stamp">Save Time Log</button>
+                            <button type="submit" class="btn-stamp" id="btn-submit-log-modal">Save Time Log</button>
                             <button type="button" class="btn-ghost-sm" id="btn-cancel-log-modal">Cancel</button>
                         </div>
                     </form>
