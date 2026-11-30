@@ -34,6 +34,7 @@ def log_history(request):
         'total_hours': total_hours,
         'selected_status': status_filter if status_filter in allowed_statuses else '',
         'profile': profile,
+        'active_tab': 'time_logs',
     }
     return render(request, 'time_log/log_history.html', context)
 
@@ -67,5 +68,6 @@ def insights(request):
         'missing_notes_logs': missing_notes,
         'missing_count': missing_notes.count(),
         'profile': profile,
+        'active_tab': 'insights',
     }
     return render(request, 'time_log/insights.html', context)

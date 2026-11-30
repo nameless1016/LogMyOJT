@@ -136,4 +136,5 @@ def home_view(request):
         'profile': profile,
         'placement': placement,
         'stats': stats,
+        'active_tab': 'dashboard',
     })

@@ -1,16 +1,15 @@
+{% extends 'shared/base_auth.html' %}
 {% load static %}
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Create Account · LogMyOJT</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{% static 'css/register/register.css' %}">
-</head>
-<body>
-<div class="register-page">
+
+{% block title %}Create Account · LogMyOJT{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/register/register.css' %}">
+{% endblock %}
+
+{% block auth_page_class %}register-page{% endblock %}
+
+{% block auth_ledger %}
     <div class="ledger">
         <div class="brand">
             <span class="brand-mark">LOG·MY·OJT</span>
@@ -36,9 +35,9 @@
         </div>
         <div class="ledger-foot">Built for OJT, practicum &amp; internship placements</div>
     </div>
+{% endblock %}
 
-    <div class="form-side">
-        <div class="form-card">
+{% block auth_card %}
             <p class="eyebrow">Get started</p>
             <h2>Create your account</h2>
             <p class="sub">One account per student — your logs stay private to you.</p>
@@ -103,9 +102,8 @@
             </form>
 
             <p class="switch-line">Already logging hours? <a href="{% url 'login:login' %}">Sign in</a></p>
-        </div>
-    </div>
-</div>
+{% endblock %}
+
+{% block extra_js %}
 <script src="{% static 'js/register/register.js' %}"></script>
-</body>
-</html>
+{% endblock %}

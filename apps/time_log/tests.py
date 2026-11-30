@@ -373,3 +373,42 @@ class CalculateHoursAndDashboardStatusTests(TestCase):
         self.assertContains(history_resp, "Morning orientation")
         self.assertContains(history_resp, "Pending")
 
+
+class SharedBaseTemplateTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username="student_f1",
+            password="testpassword123",
+            first_name="Dana",
+            last_name="Reyes",
+        )
+
+    def test_app_pages_render_shared_tabs_and_active_aria_current(self):
+        """Authenticated app pages render shared top bar, tab bar, and aria-current='page'."""
+        self.client.force_login(self.user)
+        pages = [
+            (reverse("home:home"), 'href="/" class="app-tab is-active" aria-current="page"'),
+            (reverse("time_log:history"), 'href="/logs/" class="app-tab is-active" aria-current="page"'),
+            (reverse("time_log:insights"), 'href="/logs/insights/" class="app-tab is-active" aria-current="page"'),
+            (reverse("profile:profile"), 'href="/profile/" class="active"'),
+            (reverse("user_settings:settings"), 'href="/settings/" class="active"'),
+        ]
+        for url, expected_marker in pages:
+            with self.subTest(url=url):
+                resp = self.client.get(url)
+                self.assertEqual(resp.status_code, 200)
+                self.assertContains(resp, "LOG·MY·OJT")
+                self.assertContains(resp, expected_marker)
+                # Hidden future tabs should not render until enabled
+                self.assertNotContains(resp, ">Summary<")
+                self.assertNotContains(resp, ">Reports<")
+
+    def test_auth_pages_render_with_base_auth(self):
+        """Login and register pages render cleanly via base_auth.html."""
+        for url_name in ("login:login", "register:register"):
+            with self.subTest(url_name=url_name):
+                resp = self.client.get(reverse(url_name))
+                self.assertEqual(resp.status_code, 200)
+                self.assertContains(resp, "LOG·MY·OJT")
+
+

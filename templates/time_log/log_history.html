@@ -1,45 +1,13 @@
+{% extends 'shared/base_app.html' %}
 {% load static %}
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Time Log History (SQL JOIN) · LogMyOJT</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{% static 'css/time_log/time_log.css' %}">
-</head>
-<body class="{% if is_dark_mode %}dark-mode{% endif %}">
-<div class="dashboard">
-    <div class="top-bar">
-        <a href="{% url 'home:home' %}" class="brand-mark">LOG·MY·OJT</a>
-        <div class="top-bar-nav">
-            <span class="term-tag">OJT TERM 2026</span>
-            <div class="nav-user">
-                <button class="user-chip-btn" id="nav-user-toggle" type="button" aria-haspopup="true" aria-expanded="false">
-                    <span class="chip-avatar">
-                        {% if profile.profile_image %}
-                            <img src="{{ profile.profile_image.url }}" alt="">
-                        {% else %}
-                            {{ request.user.username|slice:":1"|upper }}
-                        {% endif %}
-                    </span>
-                    <span>{{ request.user.first_name|default:request.user.username }}</span>
-                    <span class="chip-caret">▾</span>
-                </button>
-                <div class="nav-dropdown" id="nav-dropdown">
-                    <a href="{% url 'profile:profile' %}">Profile</a>
-                    <a href="{% url 'user_settings:settings' %}">Settings</a>
-                    <div class="dropdown-divider"></div>
-                    <form method="post" action="{% url 'login:logout' %}" style="margin:0;">
-                        {% csrf_token %}
-                        <button type="submit">Log out</button>
-                    </form>
-                </div>
-            </div>
-        </div>
-    </div>
 
+{% block title %}Time Log History (SQL JOIN) · LogMyOJT{% endblock %}
+
+{% block app_css %}
+<link rel="stylesheet" href="{% static 'css/time_log/time_log.css' %}">
+{% endblock %}
+
+{% block app_content %}
     <div class="dash-body">
         <div class="dash-container">
             {% include 'shared/messages.html' %}
@@ -145,8 +113,4 @@
 
         </div>
     </div>
-</div>
-
-<script src="{% static 'js/shared/nav.js' %}"></script>
-</body>
-</html>
+{% endblock %}

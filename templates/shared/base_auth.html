@@ -1,0 +1,15 @@
+{% extends 'shared/base.html' %}
+{% load static %}
+
+{% block messages %}{% endblock %}
+
+{% block content %}
+<div class="{% block auth_page_class %}login-page{% endblock %}">
+    {% block auth_ledger %}{% endblock %}
+    <div class="form-side{% block form_side_class %}{% endblock %}">
+        <div class="form-card">
+            {% block auth_card %}{% endblock %}
+        </div>
+    </div>
+</div>
+{% endblock %}

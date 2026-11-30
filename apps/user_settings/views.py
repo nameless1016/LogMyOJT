@@ -24,4 +24,5 @@ def settings_view(request):
     return render(request, 'user_settings/settings.html', {
         'settings_obj': settings_obj,
         'profile': profile,
+        'active_tab': 'settings',
     })
