@@ -266,3 +266,30 @@ class PaceCalculationTableTests(TestCase):
         form_ok = PlacementForm(data=data)
         self.assertTrue(form_ok.is_valid())
         self.assertEqual(form_ok.cleaned_data['working_days'], '0,1')
+
+    def test_placement_save_and_edit_views(self):
+        user = User.objects.create_user(username='pv_user', password='Password123!')
+        self.client.force_login(user)
+
+        # Invalid POST to placement:save shows error and redirects
+        bad_save = self.client.post(reverse('placement:save'), {'company_name': ''}, follow=True)
+        self.assertEqual(bad_save.status_code, 200)
+
+        # Valid POST to placement:save creates placement
+        ok_save = self.client.post(
+            reverse('placement:save'),
+            {
+                'company_name': 'Save Corp',
+                'company_address': '100 Main St',
+                'supervisor_name': 'Engr. Cruz',
+                'supervisor_email': 'cruz@save.example',
+                'required_hours': '480',
+                'start_date': '2026-09-01',
+                'end_date': '2026-12-31',
+            },
+            follow=True,
+        )
+        self.assertEqual(ok_save.status_code, 200)
+        p = OJTPlacement.objects.get(user=user)
+        edit_resp = self.client.get(reverse('placement:edit', args=[p.pk]))
+        self.assertEqual(edit_resp.status_code, 200)

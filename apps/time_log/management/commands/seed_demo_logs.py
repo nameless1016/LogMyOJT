@@ -1,11 +1,12 @@
 import datetime
 from decimal import Decimal
+import secrets
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 from apps.placement.models import OJTPlacement
-from apps.time_log.models import ActivityNote, TimeLog
+from apps.time_log.models import ActivityNote, SupervisorVerification, TimeLog
 
 
 class Command(BaseCommand):
@@ -60,6 +61,8 @@ class Command(BaseCommand):
 
         created_logs = 0
         created_notes = 0
+        created_verifications = 0
+        now = timezone.now()
 
         current_cursor = target_date
         spec_index = 0
@@ -86,6 +89,41 @@ class Command(BaseCommand):
                     ActivityNote.objects.create(time_log=log, description=note_text)
                     created_notes += 1
 
+                if status == 'pending' and created_verifications < 2:
+                    SupervisorVerification.objects.create(
+                        time_log=log,
+                        verification_code=secrets.token_urlsafe(32),
+                        is_approved=False,
+                        sent_at=now,
+                        expires_at=now + datetime.timedelta(days=14),
+                        decision='pending',
+                    )
+                    created_verifications += 1
+                elif status == 'approved' and spec_index < 2:
+                    SupervisorVerification.objects.create(
+                        time_log=log,
+                        verification_code=secrets.token_urlsafe(32),
+                        is_approved=True,
+                        approved_at=now,
+                        sent_at=now - datetime.timedelta(days=1),
+                        decided_at=now,
+                        expires_at=now + datetime.timedelta(days=13),
+                        decision='approved',
+                    )
+                    created_verifications += 1
+                elif status == 'rejected':
+                    SupervisorVerification.objects.create(
+                        time_log=log,
+                        verification_code=secrets.token_urlsafe(32),
+                        is_approved=False,
+                        sent_at=now - datetime.timedelta(days=1),
+                        decided_at=now,
+                        expires_at=now + datetime.timedelta(days=13),
+                        remarks='Please add more detail to your activity note.',
+                        decision='rejected',
+                    )
+                    created_verifications += 1
+
                 existing_dates.add(current_cursor)
                 spec_index += 1
 
@@ -93,6 +131,7 @@ class Command(BaseCommand):
 
         self.stdout.write(
             self.style.SUCCESS(
-                f"Successfully seeded {created_logs} time logs ({created_notes} with activity notes) for user '{username}'."
+                f"Successfully seeded {created_logs} time logs ({created_notes} with notes, "
+                f"{created_verifications} verification records) for user '{username}'."
             )
         )

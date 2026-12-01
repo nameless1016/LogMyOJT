@@ -541,6 +541,24 @@ class SupervisorPortalTests(TestCase):
     def test_15_empty_state_shown_when_no_pending_entries(self):
         process_decision(self.v_a1.verification_code, 'approved')
         process_decision(self.v_b1.verification_code, 'approved')
+        self.client.force_login(self.student_a)
+        # Student request/resend/cancel/bulk paths for coverage
+        req_resp = self.client.post(reverse('verification:request', args=[self.log_a1.pk]), follow=True)
+        self.assertEqual(req_resp.status_code, 200)
+        resend_resp = self.client.post(reverse('verification:resend', args=[self.log_a1.pk]), follow=True)
+        self.assertEqual(resend_resp.status_code, 200)
+        cancel_resp = self.client.post(reverse('verification:cancel', args=[self.log_a1.pk]), follow=True)
+        self.assertEqual(cancel_resp.status_code, 200)
+        bulk_empty = self.client.post(reverse('verification:bulk'), {}, follow=True)
+        self.assertContains(bulk_empty, 'select at least one')
+
+        # Invalid token POST on decide_view
+        invalid_decide = self.client.post(
+            reverse('verification:decide', args=['missing-token']),
+            {'decision': 'approved'},
+        )
+        self.assertContains(invalid_decide, 'This link is not valid or has expired.')
+
         self._access_portal('pedro@acmetech.example')
         resp = self.client.get(reverse('verification:portal'))
         self.assertContains(resp, 'Nothing waiting for you. Thank you!')

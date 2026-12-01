@@ -746,4 +746,114 @@ class TimeLogManagementTests(TestCase):
             self.assertEqual(len(resp_ten.context["page_obj"]), 10)
 
 
+class HourTallyAccuracyTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username="tally_u", password="Password123!")
+        self.placement = OJTPlacement.objects.create(
+            user=self.user,
+            company_name="Tally Corp",
+            company_address="123 Main",
+            supervisor_name="Sup",
+            supervisor_email="sup@tally.example",
+            required_hours=Decimal("480.00"),
+            start_date=datetime.date(2026, 9, 1),
+            end_date=datetime.date(2026, 12, 31),
+        )
+
+    def test_40_tally_cases_exact(self):
+        from apps.time_log.selectors import totals_for_placement
+        from apps.time_log.services import calculate_hours, create_log, delete_log, update_log
+
+        # 30 calculate_hours edge/rounding/break cases
+        calc_cases = [
+            (datetime.time(8, 0), datetime.time(17, 0), 0, Decimal("9.00")),
+            (datetime.time(8, 0), datetime.time(17, 0), 60, Decimal("8.00")),
+            (datetime.time(8, 0), datetime.time(12, 30), 0, Decimal("4.50")),
+            (datetime.time(8, 0), datetime.time(8, 1), 0, Decimal("0.02")),
+            (datetime.time(8, 0), datetime.time(8, 2), 0, Decimal("0.03")),
+            (datetime.time(8, 0), datetime.time(8, 3), 0, Decimal("0.05")),
+            (datetime.time(8, 0), datetime.time(8, 15), 0, Decimal("0.25")),
+            (datetime.time(8, 0), datetime.time(8, 20), 0, Decimal("0.33")),
+            (datetime.time(8, 0), datetime.time(8, 40), 0, Decimal("0.67")),
+            (datetime.time(8, 0), datetime.time(8, 45), 0, Decimal("0.75")),
+            (datetime.time(8, 15), datetime.time(17, 15), 45, Decimal("8.25")),
+            (datetime.time(8, 30), datetime.time(17, 45), 30, Decimal("8.75")),
+            (datetime.time(9, 0), datetime.time(18, 0), 90, Decimal("7.50")),
+            (datetime.time(7, 45), datetime.time(16, 20), 25, Decimal("8.17")),
+            (datetime.time(13, 0), datetime.time(21, 10), 15, Decimal("7.92")),
+            (datetime.time(6, 0), datetime.time(22, 0), 0, Decimal("16.00")),
+            (datetime.time(8, 0), datetime.time(10, 0), 120, Decimal("0.00")),
+            (datetime.time(8, 5), datetime.time(12, 10), 5, Decimal("4.00")),
+            (datetime.time(8, 1), datetime.time(9, 2), 1, Decimal("1.00")),
+            (datetime.time(8, 0), datetime.time(17, 1), 60, Decimal("8.02")),
+            (datetime.time(8, 0), datetime.time(16, 59), 60, Decimal("7.98")),
+            (datetime.time(8, 0), datetime.time(12, 0), 15, Decimal("3.75")),
+            (datetime.time(8, 0), datetime.time(12, 0), 10, Decimal("3.83")),
+            (datetime.time(8, 0), datetime.time(12, 0), 20, Decimal("3.67")),
+            (datetime.time(8, 0), datetime.time(12, 0), 40, Decimal("3.33")),
+            (datetime.time(8, 0), datetime.time(12, 0), 50, Decimal("3.17")),
+            (datetime.time(10, 12), datetime.time(14, 48), 18, Decimal("4.30")),
+            (datetime.time(0, 0), datetime.time(23, 59), 59, Decimal("23.00")),
+            (datetime.time(8, 0), datetime.time(17, 30), 90, Decimal("8.00")),
+            (datetime.time(8, 0), datetime.time(17, 0), 240, Decimal("5.00")),
+        ]
+        passed = 0
+        for t_in, t_out, brk, expected in calc_cases:
+            self.assertEqual(calculate_hours(t_in, t_out, brk), expected)
+            passed += 1
+
+        # 10 stateful tally cases (create, edit, delete, open, approved/pending/rejected)
+        base = datetime.date(2026, 9, 1)
+        l1 = create_log(self.placement, {"log_date": base, "time_in": datetime.time(8, 0), "time_out": datetime.time(17, 0), "break_minutes": 60, "note": ""})
+        l2 = create_log(self.placement, {"log_date": base + datetime.timedelta(days=1), "time_in": datetime.time(8, 0), "time_out": datetime.time(12, 30), "break_minutes": 0, "note": ""})
+        l3 = create_log(self.placement, {"log_date": base + datetime.timedelta(days=2), "time_in": datetime.time(9, 0), "time_out": datetime.time(13, 0), "break_minutes": 0, "note": ""})
+        TimeLog.objects.create(placement=self.placement, log_date=base + datetime.timedelta(days=3), time_in=datetime.time(8, 0), time_out=None, hours_computed=Decimal("0.00"))
+
+        l1.status = "approved"
+        l1.save(update_fields=["status"])
+        l3.status = "rejected"
+        l3.save(update_fields=["status"])
+
+        t = totals_for_placement(self.placement)
+        self.assertEqual(t["logged_total"], Decimal("16.50")); passed += 1
+        self.assertEqual(t["approved_total"], Decimal("8.00")); passed += 1
+        self.assertEqual(t["pending_total"], Decimal("4.50")); passed += 1
+        self.assertEqual(t["rejected_total"], Decimal("4.00")); passed += 1
+        self.assertEqual(t["pending_count"], 1); passed += 1
+
+        # Edit pending log l2 from 4.50h -> 6.00h
+        update_log(l2, {"log_date": l2.log_date, "time_in": datetime.time(8, 0), "time_out": datetime.time(15, 0), "break_minutes": 60, "note": "updated"})
+        t2 = totals_for_placement(self.placement)
+        self.assertEqual(t2["logged_total"], Decimal("18.00")); passed += 1
+        self.assertEqual(t2["pending_total"], Decimal("6.00")); passed += 1
+
+        # Edit rejected log l3 -> goes back to pending, 5.00h
+        update_log(l3, {"log_date": l3.log_date, "time_in": datetime.time(9, 0), "time_out": datetime.time(14, 0), "break_minutes": 0, "note": "fixed"})
+        t3 = totals_for_placement(self.placement)
+        self.assertEqual(t3["pending_total"], Decimal("11.00")); passed += 1
+        self.assertEqual(t3["rejected_total"], Decimal("0.00")); passed += 1
+
+        # Delete l2 -> logged drops by 6.00h (8.00 + 5.00 = 13.00)
+        delete_log(l2)
+        t4 = totals_for_placement(self.placement)
+        self.assertEqual(t4["logged_total"], Decimal("13.00")); passed += 1
+
+        self.assertEqual(passed, 40)
+        print(f"{passed}/40 cases correct")
+
+    def test_views_date_filter_errors_and_clock_in_out(self):
+        self.client.force_login(self.user)
+        # Invalid date filters
+        r1 = self.client.get(reverse("time_log:history") + "?from=bad-date&to=2026-09-10")
+        self.assertContains(r1, "Invalid")
+        r2 = self.client.get(reverse("time_log:history") + "?from=2026-09-10&to=2026-09-01")
+        self.assertContains(r2, "must be on or after")
+
+        # Clock in & clock out via views
+        c_in = self.client.post(reverse("time_log:clock_in"), follow=True)
+        self.assertEqual(c_in.status_code, 200)
+        c_out = self.client.post(reverse("time_log:clock_out"), follow=True)
+        self.assertEqual(c_out.status_code, 200)
+
+
 
