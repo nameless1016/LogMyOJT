@@ -53,7 +53,7 @@
                     {% for row in stats.needs_attention %}
                     <li class="attention-row">
                         <div class="attention-main">
-                            <a href="{% url 'school_admin:students' %}?q={{ row.full_name|urlencode }}" class="attention-name">{{ row.full_name }}</a>
+                            <a href="{% url 'school_admin:student_detail' row.profile_id %}" class="attention-name">{{ row.full_name }}</a>
                             <div class="attention-company">{{ row.company }}</div>
                             <div class="mini-progress-wrap">
                                 <svg class="mini-progress-svg" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true">

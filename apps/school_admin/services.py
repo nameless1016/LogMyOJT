@@ -1,5 +1,7 @@
 from apps.placement.pace import compute_pace
-from apps.school_admin.models import Section, generate_invite_code
+from apps.reports.services import build_report_pdf
+from apps.school_admin.models import AuditLog, Section, generate_invite_code
+from apps.summary.services import build_periods
 from apps.user_profile.models import Profile
 
 
@@ -102,4 +104,33 @@ def toggle_section_active(section):
     section.is_active = not section.is_active
     section.save(update_fields=['is_active'])
     return section.is_active
+
+
+def record_audit(coordinator, action, student=None):
+    """Write a coordinator audit entry without creating Report rows."""
+    return AuditLog.objects.create(
+        coordinator=coordinator,
+        student=student,
+        action=action,
+    )
+
+
+def build_student_weekly_summary(placement, today=None):
+    """Adapter calling apps.summary.services.build_periods for a student's placement."""
+    return build_periods(placement, 'WEEKLY', today=today)
+
+
+def build_coordinator_report_pdf(student_user, placement):
+    """
+    Adapter calling apps.reports.services.build_report_pdf with only_approved=True
+    and include_notes=False. Never creates a Report row.
+    """
+    return build_report_pdf(
+        user=student_user,
+        placement=placement,
+        start=placement.start_date,
+        end=placement.end_date,
+        only_approved=True,
+        include_notes=False,
+    )
 

@@ -25,3 +25,4 @@ Final schema additions applied beyond the initial ERD baseline (all live in the 
 | `profile` | `role` | `CharField (max_length=12, default='student')` | Distinguishes `student` and `coordinator` accounts. |
 | `profile` | `section_id` | `ForeignKey (section, null=True, SET_NULL)` | Links a student profile to their enrolled OJT section. |
 | `profile` | `share_with_school` | `BooleanField (default=False)` | Explicit student consent flag controlling coordinator visibility. |
+| `audit_log` | `audit_log` (new table) | `coordinator_id, student_id, action, created_at` | Records coordinator read/export actions for student transparency. |

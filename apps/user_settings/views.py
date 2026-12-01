@@ -10,6 +10,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from apps.placement.models import OJTPlacement
 from apps.school_admin.permissions import is_coordinator
+from apps.school_admin.selectors import recent_audit_logs_for_student
 from apps.time_log.models import TimeLog
 from apps.user_profile.models import Profile
 from .models import UserSettings
@@ -76,10 +77,13 @@ def settings_view(request):
         .filter(user=request.user)
         .first()
     )
+    is_coord = is_coordinator(request.user)
+    recent_audits = [] if is_coord else recent_audit_logs_for_student(request.user, limit=10)
     return render(request, 'user_settings/settings.html', {
         'settings_obj': settings_obj,
         'profile': profile,
-        'is_coord': is_coordinator(request.user),
+        'is_coord': is_coord,
+        'recent_audits': recent_audits,
         'active_tab': 'settings',
     })
 

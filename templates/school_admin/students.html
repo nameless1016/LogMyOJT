@@ -72,7 +72,7 @@
                     {% for row in page_obj.object_list %}
                     <tr>
                         <td data-label="Name">
-                            <a href="{% url 'school_admin:students' %}?q={{ row.full_name|urlencode }}" class="roster-name-link">{{ row.full_name }}</a>
+                            <a href="{% url 'school_admin:student_detail' row.profile_id %}" class="roster-name-link">{{ row.full_name }}</a>
                             <div class="roster-student-id">{{ row.student_id }}</div>
                         </td>
                         <td data-label="Section">{{ row.section_name }}</td>

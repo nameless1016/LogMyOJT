@@ -2,7 +2,7 @@ import csv
 
 from django.contrib import messages
 from django.core.paginator import Paginator
-from django.http import HttpResponse
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
@@ -11,8 +11,14 @@ from apps.summary.services import escape_csv_cell
 from .forms import SectionForm
 from .models import Section
 from .permissions import coordinator_required
-from .selectors import overview_stats, roster, sections_for_coordinator
-from .services import create_section, regenerate_section_code, toggle_section_active
+from .selectors import overview_stats, roster, sections_for_coordinator, student_detail_data
+from .services import (
+    build_coordinator_report_pdf,
+    create_section,
+    record_audit,
+    regenerate_section_code,
+    toggle_section_active,
+)
 
 ALLOWED_STATUS_FILTERS = {'on_track', 'behind', 'completed', 'inactive'}
 ALLOWED_SORTS = {'name', 'percent', 'last_log'}
@@ -104,6 +110,7 @@ def students_export_view(request):
         sort=filters['sort'],
     )
     today = timezone.localdate()
+    record_audit(request.user, 'export_roster')
 
     response = HttpResponse(content_type='text/csv; charset=utf-8')
     response['Content-Disposition'] = f'attachment; filename="roster-{today:%Y-%m-%d}.csv"'
@@ -204,3 +211,46 @@ def section_toggle_view(request, pk):
     state_label = 'activated' if is_active else 'deactivated'
     messages.success(request, f'Section "{section.name}" {state_label}.')
     return redirect('school_admin:section_detail', pk=section.pk)
+
+
+@coordinator_required
+@require_GET
+def student_detail_view(request, profile_id):
+    """Read-only coordinator view of a single consenting student's progress and logs."""
+    profile = getattr(request.user, 'profile', None)
+    data = student_detail_data(request.user, profile_id)
+    if data is None:
+        raise Http404('Student not found')
+
+    record_audit(request.user, 'view_student', student=data['student_user'])
+
+    paginator = Paginator(data['logs_qs'], 20)
+    page_obj = paginator.get_page(request.GET.get('page'))
+
+    return render(request, 'school_admin/student_detail.html', {
+        'profile': profile,
+        'detail': data,
+        'page_obj': page_obj,
+        'active_tab': 'students',
+    })
+
+
+@coordinator_required
+@require_POST
+def student_report_view(request, profile_id):
+    """Generate and return an approved-only, note-free PDF report for a visible student."""
+    data = student_detail_data(request.user, profile_id)
+    if data is None:
+        raise Http404('Student not found')
+
+    placement = data['placement']
+    if placement is None:
+        messages.error(request, 'This student has no active OJT placement yet.')
+        return redirect('school_admin:student_detail', profile_id=profile_id)
+
+    pdf_bytes = build_coordinator_report_pdf(data['student_user'], placement)
+    record_audit(request.user, 'download_report', student=data['student_user'])
+
+    response = HttpResponse(pdf_bytes, content_type='application/pdf')
+    response['Content-Disposition'] = f'attachment; filename="coordinator-report-{profile_id}.pdf"'
+    return response

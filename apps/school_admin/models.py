@@ -34,3 +34,24 @@ class Section(models.Model):
 
     def __str__(self):
         return f"{self.name} ({self.term})"
+
+
+class AuditLog(models.Model):
+    """AUDIT_LOG — records coordinator views, report downloads, and roster exports."""
+    ACTION_CHOICES = [
+        ('view_student', 'Viewed student'),
+        ('download_report', 'Downloaded PDF report'),
+        ('export_roster', 'Exported roster CSV'),
+    ]
+
+    coordinator = models.ForeignKey(User, on_delete=models.CASCADE, related_name='coordinator_audits')
+    student = models.ForeignKey(User, null=True, blank=True, on_delete=models.CASCADE, related_name='student_audits')
+    action = models.CharField(max_length=30, choices=ACTION_CHOICES)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'audit_log'
+
+    def __str__(self):
+        return f"{self.coordinator.username} {self.action} ({self.created_at:%Y-%m-%d})"
+

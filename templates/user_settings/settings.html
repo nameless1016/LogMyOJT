@@ -121,6 +121,22 @@
                         {% csrf_token %}
                         <button type="submit" class="btn-ghost-sm btn-leave-section">Leave section</button>
                     </form>
+
+                    <div class="school-audit-box">
+                        <div class="label-text">Recent views by your coordinator</div>
+                        {% if recent_audits %}
+                            <ul class="school-audit-list">
+                                {% for audit in recent_audits %}
+                                    <li>
+                                        <span>{{ audit.created_at|date:"M d, Y h:i A" }}</span>
+                                        <span>{{ audit.get_action_display }}</span>
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        {% else %}
+                            <div class="label-help">No coordinator views recorded yet.</div>
+                        {% endif %}
+                    </div>
                 {% else %}
                     <p class="school-privacy-note">
                         Your name, company, hours completed, required hours, percent, pace status, verification status and your PDF reports. They cannot see your bio, photo, notes unless included in a report, or change anything.

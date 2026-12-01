@@ -1,3 +1,4 @@
+from django.http import HttpResponseNotFound
 from django.shortcuts import redirect
 
 from .permissions import is_coordinator
@@ -12,7 +13,10 @@ STUDENT_ONLY_PREFIXES = (
 
 
 class CoordinatorRedirectMiddleware:
-    """Redirect authenticated coordinators away from student-only pages to school_admin:dashboard."""
+    """
+    Redirect coordinators away from student-only GET pages to school_admin:dashboard,
+    and return 404 for POST requests to student-only mutation endpoints.
+    """
 
     def __init__(self, get_response):
         self.get_response = get_response
@@ -22,5 +26,7 @@ class CoordinatorRedirectMiddleware:
         if is_coordinator(user):
             path = request.path_info
             if path == '/' or path.startswith(STUDENT_ONLY_PREFIXES):
+                if request.method == 'POST':
+                    return HttpResponseNotFound('Not found')
                 return redirect('school_admin:dashboard')
         return self.get_response(request)

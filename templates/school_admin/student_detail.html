@@ -1,0 +1,208 @@
+{% extends 'school_admin/base_school.html' %}
+
+{% block title %}{{ detail.full_name }} · Student Detail · LogMyOJT{% endblock %}
+
+{% block school_content %}
+<div class="school-body">
+    <div class="school-container">
+        {% include 'shared/messages.html' %}
+
+        <div class="school-header">
+            <div>
+                <p class="eyebrow">{{ detail.student_profile.section.name }} &middot; {{ detail.student_profile.student_id|default:"No ID" }}</p>
+                <h2>{{ detail.full_name }}</h2>
+            </div>
+            <div class="header-actions school-detail-actions">
+                {% if detail.placement %}
+                <form method="post" action="{% url 'school_admin:student_report' detail.student_profile.pk %}" class="inline-form" data-no-submit-guard="1">
+                    {% csrf_token %}
+                    <button type="submit" class="btn-stamp">Download PDF report</button>
+                </form>
+                {% endif %}
+                <a href="{% url 'school_admin:students' %}" class="btn-ghost-sm">← Back to roster</a>
+            </div>
+        </div>
+
+        <!-- Header / Placement Card -->
+        <section class="school-card detail-section-card" aria-label="Student and placement details">
+            <h3>Placement &amp; Contact</h3>
+            <div class="detail-info-grid">
+                <div>
+                    <span class="meta-label">Course</span>
+                    <div class="meta-value">{{ detail.student_profile.course|default:"—" }}</div>
+                </div>
+                <div>
+                    <span class="meta-label">Section</span>
+                    <div class="meta-value">{{ detail.student_profile.section.name }} ({{ detail.student_profile.section.term }})</div>
+                </div>
+                {% if detail.placement %}
+                <div>
+                    <span class="meta-label">Company</span>
+                    <div class="meta-value">{{ detail.placement.company_name }}</div>
+                </div>
+                <div>
+                    <span class="meta-label">Company Address</span>
+                    <div class="meta-value">{{ detail.placement.company_address }}</div>
+                </div>
+                <div>
+                    <span class="meta-label">Supervisor</span>
+                    <div class="meta-value">{{ detail.placement.supervisor_name }} ({{ detail.placement.supervisor_email }})</div>
+                </div>
+                <div>
+                    <span class="meta-label">Placement Dates</span>
+                    <div class="meta-value">{{ detail.placement.start_date|date:"M d, Y" }} – {{ detail.placement.end_date|date:"M d, Y" }}</div>
+                </div>
+                {% else %}
+                <div>
+                    <span class="meta-label">Company</span>
+                    <div class="meta-value">No placement</div>
+                </div>
+                {% endif %}
+            </div>
+        </section>
+
+        {% if detail.placement %}
+        <!-- Progress Card -->
+        <section class="school-card detail-section-card" aria-label="Progress summary">
+            <h3>Progress</h3>
+            <div class="school-stats-grid">
+                <div class="school-stat-tile">
+                    <div class="num">{{ detail.totals.logged_total }}</div>
+                    <div class="lbl">Logged</div>
+                </div>
+                <div class="school-stat-tile">
+                    <div class="num">{{ detail.totals.approved_total }}</div>
+                    <div class="lbl">Approved</div>
+                </div>
+                <div class="school-stat-tile">
+                    <div class="num">{{ detail.totals.pending_total }}</div>
+                    <div class="lbl">Pending</div>
+                </div>
+                <div class="school-stat-tile">
+                    <div class="num">{{ detail.totals.rejected_total }}</div>
+                    <div class="lbl">Rejected</div>
+                </div>
+                <div class="school-stat-tile">
+                    <div class="num">{{ detail.pace.remaining_hours }}</div>
+                    <div class="lbl">Remaining</div>
+                </div>
+                <div class="school-stat-tile">
+                    <div class="num">{{ detail.pace.percent }}%</div>
+                    <div class="lbl">Percent</div>
+                </div>
+            </div>
+
+            {% if detail.pace %}
+            <div class="pace-chip pace-{{ detail.pace.status }}" role="status">
+                <span aria-hidden="true">{% if detail.pace.status == 'completed' %}★{% elif detail.pace.status == 'on_track' %}✓{% elif detail.pace.status == 'behind' or detail.pace.status == 'impossible' %}⚠{% else %}◷{% endif %}</span>
+                <span>{{ detail.pace.message }}</span>
+            </div>
+            {% endif %}
+        </section>
+
+        <!-- Weekly Summary Table -->
+        <section class="school-card detail-section-card" aria-label="Weekly summary">
+            <h3>Weekly Summary</h3>
+            {% if detail.weekly_periods %}
+            <div class="roster-table-card">
+                <table class="roster-table">
+                    <thead>
+                        <tr>
+                            <th>Week</th>
+                            <th>Total Hours</th>
+                            <th>Approved</th>
+                            <th>Pending</th>
+                            <th>Days Worked</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for w in detail.weekly_periods %}
+                        <tr>
+                            <td data-label="Week">{{ w.label }}</td>
+                            <td data-label="Total Hours" class="col-num">{{ w.total_hours }} h</td>
+                            <td data-label="Approved" class="col-num">{{ w.approved_hours }} h</td>
+                            <td data-label="Pending" class="col-num">{{ w.pending_hours }} h</td>
+                            <td data-label="Days Worked" class="col-num">{{ w.days_worked }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="school-empty-inline">No weekly periods yet.</p>
+            {% endif %}
+        </section>
+
+        <!-- Read-only Time Logs Table -->
+        <section class="school-card detail-section-card" aria-label="Time logs">
+            <h3>Time Logs (Read-Only)</h3>
+            {% if page_obj.object_list %}
+            <div class="roster-table-card">
+                <table class="roster-table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Time In</th>
+                            <th>Time Out</th>
+                            <th>Hours</th>
+                            <th>Status</th>
+                            <th>Verified On</th>
+                            <th>Supervisor Remarks</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for log in page_obj.object_list %}
+                        <tr>
+                            <td data-label="Date" class="col-num">{{ log.log_date|date:"Y-m-d" }}</td>
+                            <td data-label="Time In" class="col-num">{{ log.time_in|time:"h:i A" }}</td>
+                            <td data-label="Time Out" class="col-num">
+                                {% if log.time_out %}{{ log.time_out|time:"h:i A" }}{% else %}Open{% endif %}
+                            </td>
+                            <td data-label="Hours" class="col-num">{{ log.hours_computed }} h</td>
+                            <td data-label="Status">
+                                <span class="pace-chip pace-{% if log.status == 'approved' %}completed{% elif log.status == 'rejected' %}behind{% else %}not_started{% endif %}">
+                                    <span aria-hidden="true">{% if log.status == 'approved' %}✓{% elif log.status == 'rejected' %}✕{% else %}◷{% endif %}</span>
+                                    {{ log.status }}
+                                </span>
+                            </td>
+                            <td data-label="Verified On" class="col-num">
+                                {% if log.verification and log.verification.is_approved and log.verification.decided_at %}
+                                    {{ log.verification.decided_at|date:"Y-m-d" }}
+                                {% else %}
+                                    —
+                                {% endif %}
+                            </td>
+                            <td data-label="Supervisor Remarks">
+                                {% if log.status == 'rejected' and log.verification and log.verification.remarks %}
+                                    {{ log.verification.remarks }}
+                                {% else %}
+                                    —
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            {% if page_obj.has_other_pages %}
+            <div class="school-pagination">
+                <span class="page-info">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+                <div class="page-links">
+                    {% if page_obj.has_previous %}
+                        <a href="?page={{ page_obj.previous_page_number }}" class="btn-ghost-sm">← Prev</a>
+                    {% endif %}
+                    {% if page_obj.has_next %}
+                        <a href="?page={{ page_obj.next_page_number }}" class="btn-ghost-sm">Next →</a>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+            {% else %}
+            <p class="school-empty-inline">No time logs recorded yet.</p>
+            {% endif %}
+        </section>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -561,3 +561,182 @@ class CoordinatorDashboardAndSectionsTests(TestCase):
         self.assertContains(resp, reverse('school_admin:sections'))
 
 
+class CoordinatorStudentDetailAndAuditTests(TestCase):
+    def setUp(self):
+        import datetime
+        from datetime import timedelta
+        from decimal import Decimal
+        from django.utils import timezone
+        from apps.placement.models import OJTPlacement
+        from apps.time_log.models import ActivityNote, SupervisorVerification, TimeLog
+
+        self.today = timezone.localdate()
+        self.coord = User.objects.create_user(username='a3_coord', password='Password123!')
+        Profile.objects.create(user=self.coord, role='coordinator')
+
+        self.other_coord = User.objects.create_user(username='a3_other_coord', password='Password123!')
+        Profile.objects.create(user=self.other_coord, role='coordinator')
+
+        self.sec = Section.objects.create(name='BSCS 4A', term='OJT 2026', coordinator=self.coord)
+        self.other_sec = Section.objects.create(name='BSIT 4B', term='OJT 2026', coordinator=self.other_coord)
+
+        self.student = User.objects.create_user(username='a3_stud', password='Password123!', first_name='Ana', last_name='Reyes')
+        self.profile = Profile.objects.create(
+            user=self.student, student_id='2023-101', course='BSCS', section=self.sec, share_with_school=True,
+        )
+        self.placement = OJTPlacement.objects.create(
+            user=self.student, company_name='Acme Tech', company_address='123 Rizal Ave',
+            supervisor_name='Engr. Pedro', supervisor_email='pedro@acme.example',
+            required_hours=Decimal('100.00'), daily_hours=Decimal('8.00'), working_days='0,1,2,3,4,5,6',
+            start_date=self.today - timedelta(days=30), end_date=self.today + timedelta(days=30),
+        )
+        self.log_approved = TimeLog.objects.create(
+            placement=self.placement, log_date=self.today - timedelta(days=2),
+            time_in=datetime.time(8, 0), time_out=datetime.time(17, 0), break_minutes=60,
+            hours_computed=Decimal('8.00'), status='approved',
+        )
+        ActivityNote.objects.create(time_log=self.log_approved, description='SECRET_NOTE_SHOULD_NOT_SHOW')
+        SupervisorVerification.objects.create(
+            time_log=self.log_approved, verification_code='a3-tok-1', is_approved=True,
+            approved_at=timezone.now(), decided_at=timezone.now(), decision='approved',
+        )
+
+        self.log_rejected = TimeLog.objects.create(
+            placement=self.placement, log_date=self.today - timedelta(days=1),
+            time_in=datetime.time(8, 0), time_out=datetime.time(12, 0), break_minutes=0,
+            hours_computed=Decimal('4.00'), status='rejected',
+        )
+        SupervisorVerification.objects.create(
+            time_log=self.log_rejected, verification_code='a3-tok-2', is_approved=False,
+            decided_at=timezone.now(), decision='rejected', remarks='Missing afternoon hours.',
+        )
+
+        # Hidden student
+        self.hidden_student = User.objects.create_user(username='a3_hidden', password='Password123!')
+        self.hidden_profile = Profile.objects.create(
+            user=self.hidden_student, section=self.sec, share_with_school=False,
+        )
+
+    def test_detail_renders_read_only_without_notes_and_creates_audit(self):
+        from apps.school_admin.models import AuditLog
+
+        self.client.force_login(self.coord)
+        url = reverse('school_admin:student_detail', args=[self.profile.pk])
+        resp = self.client.get(url)
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'Ana Reyes')
+        self.assertContains(resp, 'pedro@acme.example')
+        self.assertContains(resp, 'Missing afternoon hours.')
+        self.assertNotContains(resp, 'SECRET_NOTE_SHOULD_NOT_SHOW')
+        self.assertNotContains(resp, '>Edit<')
+        self.assertNotContains(resp, '>Delete<')
+
+        self.assertTrue(
+            AuditLog.objects.filter(
+                coordinator=self.coord, student=self.student, action='view_student'
+            ).exists()
+        )
+
+    def test_detail_and_report_blocked_for_non_visible_or_stopped_sharing_404(self):
+        self.client.force_login(self.coord)
+        self.assertEqual(
+            self.client.get(reverse('school_admin:student_detail', args=[self.hidden_profile.pk])).status_code,
+            404,
+        )
+        self.assertEqual(
+            self.client.post(reverse('school_admin:student_report', args=[self.hidden_profile.pk])).status_code,
+            404,
+        )
+
+        # Other coordinator gets 404
+        self.client.force_login(self.other_coord)
+        self.assertEqual(
+            self.client.get(reverse('school_admin:student_detail', args=[self.profile.pk])).status_code,
+            404,
+        )
+
+        # Student stops sharing -> immediate 404 for self.coord
+        self.profile.share_with_school = False
+        self.profile.save(update_fields=['share_with_school'])
+        self.client.force_login(self.coord)
+        self.assertEqual(
+            self.client.get(reverse('school_admin:student_detail', args=[self.profile.pk])).status_code,
+            404,
+        )
+
+    def test_coordinator_post_to_student_log_urls_returns_404(self):
+        self.client.force_login(self.coord)
+        for url in [
+            reverse('time_log:create'),
+            reverse('time_log:edit', args=[self.log_approved.pk]),
+            reverse('time_log:delete', args=[self.log_approved.pk]),
+            reverse('time_log:clock_in'),
+        ]:
+            with self.subTest(url=url):
+                self.assertEqual(self.client.post(url).status_code, 404)
+
+    def test_coordinator_pdf_approved_only_no_notes_no_report_row_and_audit(self):
+        from apps.reports.models import Report
+        from apps.school_admin.models import AuditLog
+
+        self.client.force_login(self.coord)
+        resp = self.client.post(reverse('school_admin:student_report', args=[self.profile.pk]))
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp['Content-Type'], 'application/pdf')
+        self.assertTrue(resp.content.startswith(b'%PDF'))
+        # Does NOT create a student Report row
+        self.assertEqual(Report.objects.count(), 0)
+        # Records download_report audit
+        self.assertTrue(
+            AuditLog.objects.filter(
+                coordinator=self.coord, student=self.student, action='download_report'
+            ).exists()
+        )
+
+    def test_student_sees_recent_audit_entries_in_settings(self):
+        self.client.force_login(self.coord)
+        self.client.get(reverse('school_admin:student_detail', args=[self.profile.pk]))
+        self.client.post(reverse('school_admin:student_report', args=[self.profile.pk]))
+
+        self.client.force_login(self.student)
+        settings_resp = self.client.get(reverse('user_settings:settings'))
+        self.assertEqual(settings_resp.status_code, 200)
+        self.assertContains(settings_resp, 'Recent views by your coordinator')
+        self.assertContains(settings_resp, 'Viewed student')
+        self.assertContains(settings_resp, 'Downloaded PDF report')
+
+    def test_student_detail_constant_query_count_across_25_logs(self):
+        import datetime
+        from datetime import timedelta
+        from decimal import Decimal
+        from apps.time_log.models import TimeLog
+
+        self.client.force_login(self.coord)
+        url = reverse('school_admin:student_detail', args=[self.profile.pk])
+
+        # First request (warms session/settings)
+        first = self.client.get(url)
+        self.assertEqual(first.status_code, 200)
+
+        with self.assertNumQueries(15):
+            r1 = self.client.get(url)
+            self.assertEqual(r1.status_code, 200)
+
+        for i in range(3, 25):
+            TimeLog.objects.create(
+                placement=self.placement,
+                log_date=self.today - timedelta(days=i),
+                time_in=datetime.time(8, 0),
+                time_out=datetime.time(17, 0),
+                break_minutes=60,
+                hours_computed=Decimal('8.00'),
+                status='approved',
+            )
+
+        with self.assertNumQueries(15):
+            r2 = self.client.get(url)
+            self.assertEqual(r2.status_code, 200)
+            self.assertEqual(len(r2.context['page_obj'].object_list), 20)
+
+
+

@@ -6,10 +6,12 @@ from django.db.models import Count, Max, Q, Sum
 from django.utils import timezone
 
 from apps.placement.models import OJTPlacement
+from apps.placement.services import get_active_placement
 from apps.time_log.models import SupervisorVerification, TimeLog
+from apps.time_log.selectors import last_14_days_hours_for_placement, totals_for_placement
 from apps.user_profile.models import Profile
-from .models import Section
-from .services import compute_student_pace
+from .models import AuditLog, Section
+from .services import build_student_weekly_summary, compute_student_pace
 
 
 def students_visible_to(coordinator):
@@ -211,3 +213,65 @@ def overview_stats(coordinator, today=None):
         'needs_attention': needs_attention,
         'sections': sections,
     }
+
+
+def student_detail_data(coordinator, profile_id, today=None):
+    """
+    Look up a student strictly through students_visible_to(coordinator).
+    Returns None if not visible. Never fetches or exposes activity notes.
+    """
+    today = today or timezone.localdate()
+    student_profile = students_visible_to(coordinator).filter(pk=profile_id).first()
+    if student_profile is None:
+        return None
+
+    student_user = student_profile.user
+    placement = get_active_placement(student_user)
+    full_name = (
+        student_profile.full_name.strip()
+        or student_user.get_full_name().strip()
+        or student_user.username
+    )
+
+    totals = {
+        'logged_total': Decimal('0.00'),
+        'approved_total': Decimal('0.00'),
+        'pending_total': Decimal('0.00'),
+        'rejected_total': Decimal('0.00'),
+        'pending_count': 0,
+    }
+    pace = None
+    weekly_periods = []
+    logs_qs = TimeLog.objects.none()
+
+    if placement is not None:
+        totals = totals_for_placement(placement)
+        last_14 = last_14_days_hours_for_placement(placement, today)
+        pace = compute_student_pace(placement, totals['logged_total'], last_14, today)
+        weekly_periods = build_student_weekly_summary(placement, today=today)
+        logs_qs = (
+            TimeLog.objects
+            .filter(placement=placement)
+            .select_related('verification')
+            .order_by('-log_date', '-time_in')
+        )
+
+    return {
+        'student_profile': student_profile,
+        'student_user': student_user,
+        'full_name': full_name,
+        'placement': placement,
+        'totals': totals,
+        'pace': pace,
+        'weekly_periods': weekly_periods,
+        'logs_qs': logs_qs,
+    }
+
+
+def recent_audit_logs_for_student(student_user, limit=10):
+    """Return the last `limit` AuditLog entries for a student (date and action only)."""
+    return list(
+        AuditLog.objects
+        .filter(student=student_user)
+        .order_by('-created_at')[:limit]
+    )
