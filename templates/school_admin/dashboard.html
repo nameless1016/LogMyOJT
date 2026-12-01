@@ -1,15 +1,105 @@
 {% extends 'school_admin/base_school.html' %}
 
-{% block title %}School Coordinator · LogMyOJT{% endblock %}
+{% block title %}School Overview · LogMyOJT{% endblock %}
 
 {% block school_content %}
 <div class="school-body">
     <div class="school-container">
         {% include 'shared/messages.html' %}
-        <div class="school-card">
-            <p class="eyebrow">School Coordinator</p>
-            <h2>{{ active_tab|title }}</h2>
-            <p class="school-sub">Your coordinator workspace is ready. Sections and student tracking will appear here.</p>
+
+        <div class="school-header">
+            <div>
+                <p class="eyebrow">Coordinator Dashboard</p>
+                <h2>School overview</h2>
+            </div>
+            <span class="school-term-badge">{{ term_label }}</span>
+        </div>
+
+        <section class="school-stats-grid" aria-label="Overview statistics">
+            <div class="school-stat-tile">
+                <div class="num">{{ stats.total_students }}</div>
+                <div class="lbl">Students</div>
+            </div>
+            <div class="school-stat-tile">
+                <div class="num">{{ stats.completed }}</div>
+                <div class="lbl">Completed</div>
+            </div>
+            <div class="school-stat-tile">
+                <div class="num">{{ stats.on_track }}</div>
+                <div class="lbl">On track</div>
+            </div>
+            <div class="school-stat-tile">
+                <div class="num">{{ stats.behind }}</div>
+                <div class="lbl">Behind</div>
+            </div>
+            <div class="school-stat-tile">
+                <div class="num">{{ stats.inactive_7_days }}</div>
+                <div class="lbl">Inactive 7 days</div>
+            </div>
+            <div class="school-stat-tile">
+                <div class="num">{{ stats.total_approved_hours }}</div>
+                <div class="lbl">Approved hours</div>
+            </div>
+        </section>
+
+        <div class="school-overview-grid">
+            <section class="school-card" aria-label="Needs attention">
+                <div class="school-card-head">
+                    <h3>Needs attention</h3>
+                    <a href="{% url 'school_admin:students' %}" class="btn-ghost-sm">View all →</a>
+                </div>
+                {% if stats.needs_attention %}
+                <ul class="attention-list">
+                    {% for row in stats.needs_attention %}
+                    <li class="attention-row">
+                        <div class="attention-main">
+                            <a href="{% url 'school_admin:students' %}?q={{ row.full_name|urlencode }}" class="attention-name">{{ row.full_name }}</a>
+                            <div class="attention-company">{{ row.company }}</div>
+                            <div class="mini-progress-wrap">
+                                <svg class="mini-progress-svg" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true">
+                                    <rect x="0" y="0" width="100" height="8" rx="4" class="prog-track"></rect>
+                                    <rect x="0" y="0" width="{{ row.percent }}" height="8" rx="4" class="prog-fill"></rect>
+                                </svg>
+                                <span class="mini-pct">{{ row.percent }}%</span>
+                            </div>
+                        </div>
+                        <span class="pace-chip pace-{{ row.pace_status }}">
+                            <span aria-hidden="true">{% if row.pace_status == 'behind' or row.pace_status == 'impossible' %}⚠{% else %}◷{% endif %}</span>
+                            {% if row.is_inactive and row.pace_status != 'behind' and row.pace_status != 'impossible' %}inactive{% else %}{{ row.pace_status }}{% endif %}
+                        </span>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <p class="school-empty-inline">All visible students are active and on pace.</p>
+                {% endif %}
+            </section>
+
+            <section class="school-card" aria-label="Your sections">
+                <div class="school-card-head">
+                    <h3>Sections</h3>
+                    <a href="{% url 'school_admin:sections' %}" class="btn-ghost-sm">Manage →</a>
+                </div>
+                {% if stats.sections %}
+                <div class="section-cards-stack">
+                    {% for sec in stats.sections %}
+                    <div class="section-mini-card">
+                        <div class="section-mini-top">
+                            <a href="{% url 'school_admin:section_detail' sec.pk %}" class="section-mini-title">{{ sec.name }}</a>
+                            <span class="section-mini-count">{{ sec.student_count }} student{{ sec.student_count|pluralize }}</span>
+                        </div>
+                        <div class="section-mini-meta">{{ sec.term }}{% if not sec.is_active %} &middot; Inactive{% endif %}</div>
+                        <div class="invite-copy-row">
+                            <input type="text" readonly value="{{ sec.invite_code }}" class="invite-code-input" aria-label="Invite code for {{ sec.name }}">
+                            <button type="button" class="btn-ghost-sm btn-copy-invite">Copy</button>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="school-empty-inline">No sections yet. <a href="{% url 'school_admin:sections' %}">Create your first section</a>.</p>
+                {% endif %}
+            </section>
         </div>
     </div>
 </div>

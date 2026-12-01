@@ -1,0 +1,68 @@
+{% extends 'school_admin/base_school.html' %}
+
+{% block title %}Sections · School Coordinator · LogMyOJT{% endblock %}
+
+{% block school_content %}
+<div class="school-body">
+    <div class="school-container">
+        {% include 'shared/messages.html' %}
+
+        <div class="school-header">
+            <div>
+                <p class="eyebrow">Class Management</p>
+                <h2>Sections</h2>
+            </div>
+        </div>
+
+        <div class="school-overview-grid">
+            <section class="school-card" aria-label="Create section">
+                <h3>Create a Section</h3>
+                <form method="post" class="section-create-form">
+                    {% csrf_token %}
+                    <div class="field">
+                        <label for="{{ form.name.id_for_label }}">Section Name</label>
+                        {{ form.name }}
+                        {% if form.name.errors %}
+                            <div class="field-error">{{ form.name.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="field">
+                        <label for="{{ form.term.id_for_label }}">Term</label>
+                        {{ form.term }}
+                        {% if form.term.errors %}
+                            <div class="field-error">{{ form.term.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+                    <button type="submit" class="btn-stamp">Create Section</button>
+                </form>
+            </section>
+
+            <section class="school-card" aria-label="Your sections">
+                <h3>Your Sections</h3>
+                {% if sections %}
+                <div class="section-cards-stack">
+                    {% for sec in sections %}
+                    <div class="section-mini-card">
+                        <div class="section-mini-top">
+                            <a href="{% url 'school_admin:section_detail' sec.pk %}" class="section-mini-title">{{ sec.name }}</a>
+                            <span class="section-mini-count">{{ sec.student_count }} student{{ sec.student_count|pluralize }}</span>
+                        </div>
+                        <div class="section-mini-meta">
+                            {{ sec.term }} &middot; {% if sec.is_active %}Active{% else %}Inactive{% endif %}
+                        </div>
+                        <div class="invite-copy-row">
+                            <input type="text" readonly value="{{ sec.invite_code }}" class="invite-code-input" aria-label="Invite code for {{ sec.name }}">
+                            <button type="button" class="btn-ghost-sm btn-copy-invite">Copy</button>
+                            <a href="{% url 'school_admin:section_detail' sec.pk %}" class="btn-ghost-sm">Manage</a>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="school-empty-inline">You haven't created any sections yet.</p>
+                {% endif %}
+            </section>
+        </div>
+    </div>
+</div>
+{% endblock %}

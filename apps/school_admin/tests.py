@@ -288,3 +288,276 @@ class StudentSectionJoinTests(TestCase):
         coord_profile = Profile.objects.get(user=self.coord)
         self.assertIsNone(coord_profile.section)
 
+
+class CoordinatorDashboardAndSectionsTests(TestCase):
+    def setUp(self):
+        import datetime
+        from datetime import timedelta
+        from decimal import Decimal
+        from django.utils import timezone
+        from apps.placement.models import OJTPlacement
+        from apps.time_log.models import SupervisorVerification, TimeLog
+
+        self.today = timezone.localdate()
+        self.coord = User.objects.create_user(username='c_main', password='Password123!')
+        Profile.objects.create(user=self.coord, role='coordinator')
+
+        self.other_coord = User.objects.create_user(username='c_other', password='Password123!')
+        Profile.objects.create(user=self.other_coord, role='coordinator')
+
+        self.sec1 = Section.objects.create(name='BSCS 4A', term='OJT 2026', coordinator=self.coord)
+        self.sec2 = Section.objects.create(name='BSCS 4B', term='OJT 2026', coordinator=self.coord)
+        self.other_sec = Section.objects.create(name='Other Sec', term='OJT 2026', coordinator=self.other_coord)
+
+        # Student 1: completed (100/100 approved)
+        self.u1 = User.objects.create_user(username='st1', email='st1@secret.edu', password='Password123!', first_name='Ana', last_name='Alpha')
+        self.p1 = Profile.objects.create(user=self.u1, student_id='2023-001', course='BSCS', section=self.sec1, share_with_school=True)
+        pl1 = OJTPlacement.objects.create(
+            user=self.u1, company_name='Acme Corp', company_address='1 Main', supervisor_name='Sup A',
+            supervisor_email='supa@acme.test', required_hours=Decimal('10.00'), daily_hours=Decimal('8.00'),
+            working_days='0,1,2,3,4,5,6', start_date=self.today - timedelta(days=5), end_date=self.today + timedelta(days=20),
+        )
+        TimeLog.objects.create(
+            placement=pl1, log_date=self.today - timedelta(days=1), time_in=datetime.time(8, 0),
+            time_out=datetime.time(18, 0), hours_computed=Decimal('10.00'), status='approved',
+        )
+
+        # Student 2: behind & inactive (>7 days since last log), plus 1 pending verification
+        self.u2 = User.objects.create_user(username='st2', email='st2@secret.edu', password='Password123!', first_name='Ben', last_name='Beta')
+        self.p2 = Profile.objects.create(user=self.u2, student_id='2023-002', course='BSIT', section=self.sec2, share_with_school=True)
+        pl2 = OJTPlacement.objects.create(
+            user=self.u2, company_name='=EVIL_CO', company_address='2 Main', supervisor_name='Sup B',
+            supervisor_email='supb@beta.test', required_hours=Decimal('100.00'), daily_hours=Decimal('8.00'),
+            working_days='0,1,2,3,4,5,6', start_date=self.today - timedelta(days=20), end_date=self.today + timedelta(days=4),
+        )
+        log2 = TimeLog.objects.create(
+            placement=pl2, log_date=self.today - timedelta(days=10), time_in=datetime.time(8, 0),
+            time_out=datetime.time(16, 0), hours_computed=Decimal('8.00'), status='pending',
+        )
+        SupervisorVerification.objects.create(
+            time_log=log2, verification_code='tok-a2-pending', decision='pending',
+        )
+
+        # Student 3: non-consenting in sec1 (must NEVER appear)
+        self.u3 = User.objects.create_user(username='st3', email='st3@secret.edu', password='Password123!', first_name='Hidden', last_name='Student')
+        self.p3 = Profile.objects.create(user=self.u3, student_id='2023-003', section=self.sec1, share_with_school=False)
+
+        # Student 4: consenting in other_coord's section (must NEVER appear for self.coord)
+        self.u4 = User.objects.create_user(username='st4', email='st4@secret.edu', password='Password123!', first_name='Other', last_name='CoordStud')
+        self.p4 = Profile.objects.create(user=self.u4, student_id='2023-004', section=self.other_sec, share_with_school=True)
+
+    def test_01_all_views_blocked_for_student_404(self):
+        self.client.force_login(self.u1)
+        get_urls = [
+            reverse('school_admin:dashboard'),
+            reverse('school_admin:students'),
+            reverse('school_admin:students_export'),
+            reverse('school_admin:sections'),
+            reverse('school_admin:section_detail', args=[self.sec1.pk]),
+        ]
+        for url in get_urls:
+            self.assertEqual(self.client.get(url).status_code, 404)
+        for url in [
+            reverse('school_admin:section_regenerate', args=[self.sec1.pk]),
+            reverse('school_admin:section_toggle', args=[self.sec1.pk]),
+        ]:
+            self.assertEqual(self.client.post(url).status_code, 404)
+
+    def test_02_all_views_redirect_anonymous_to_login(self):
+        for url in [
+            reverse('school_admin:dashboard'),
+            reverse('school_admin:students'),
+            reverse('school_admin:students_export'),
+            reverse('school_admin:sections'),
+            reverse('school_admin:section_detail', args=[self.sec1.pk]),
+        ]:
+            resp = self.client.get(url)
+            self.assertEqual(resp.status_code, 302)
+            self.assertIn(reverse('login:login'), resp['Location'])
+
+    def test_03_other_coordinator_section_returns_404(self):
+        self.client.force_login(self.coord)
+        self.assertEqual(self.client.get(reverse('school_admin:section_detail', args=[self.other_sec.pk])).status_code, 404)
+        self.assertEqual(self.client.post(reverse('school_admin:section_regenerate', args=[self.other_sec.pk])).status_code, 404)
+        self.assertEqual(self.client.post(reverse('school_admin:section_toggle', args=[self.other_sec.pk])).status_code, 404)
+
+    def test_04_roster_shows_only_consenting_own_students_and_no_emails(self):
+        self.client.force_login(self.coord)
+        resp = self.client.get(reverse('school_admin:students'))
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'Ana Alpha')
+        self.assertContains(resp, 'Ben Beta')
+        self.assertNotContains(resp, 'Hidden Student')
+        self.assertNotContains(resp, 'Other CoordStud')
+        self.assertNotContains(resp, 'st1@secret.edu')
+        self.assertNotContains(resp, 'st2@secret.edu')
+
+    def test_05_overview_stats_match_hand_calculation(self):
+        from apps.school_admin.selectors import overview_stats
+        stats = overview_stats(self.coord, today=self.today)
+        self.assertEqual(stats['total_students'], 2)
+        self.assertEqual(stats['completed'], 1)
+        self.assertEqual(stats['behind'], 1)
+        self.assertEqual(stats['inactive_7_days'], 1)
+        self.assertEqual(stats['total_approved_hours'], __import__('decimal').Decimal('10.00'))
+        self.assertEqual(len(stats['needs_attention']), 1)
+        self.assertEqual(stats['needs_attention'][0]['full_name'], 'Ben Beta')
+
+    def test_06_dashboard_renders_tiles_and_sections(self):
+        self.client.force_login(self.coord)
+        resp = self.client.get(reverse('school_admin:dashboard'))
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'School overview')
+        self.assertContains(resp, 'Needs attention')
+        self.assertContains(resp, self.sec1.invite_code)
+
+    def test_07_search_by_name_student_id_and_company(self):
+        self.client.force_login(self.coord)
+        for q, expected, excluded in [
+            ('Ana', 'Ana Alpha', 'Ben Beta'),
+            ('2023-002', 'Ben Beta', 'Ana Alpha'),
+            ('Acme', 'Ana Alpha', 'Ben Beta'),
+        ]:
+            resp = self.client.get(reverse('school_admin:students') + f'?q={q}')
+            self.assertContains(resp, expected)
+            self.assertNotContains(resp, excluded)
+
+    def test_08_filter_by_section(self):
+        self.client.force_login(self.coord)
+        resp = self.client.get(reverse('school_admin:students') + f'?section={self.sec1.pk}')
+        self.assertContains(resp, 'Ana Alpha')
+        self.assertNotContains(resp, 'Ben Beta')
+
+    def test_09_filter_by_status_completed_behind_inactive(self):
+        self.client.force_login(self.coord)
+        r_comp = self.client.get(reverse('school_admin:students') + '?status=completed')
+        self.assertContains(r_comp, 'Ana Alpha')
+        self.assertNotContains(r_comp, 'Ben Beta')
+
+        r_beh = self.client.get(reverse('school_admin:students') + '?status=behind')
+        self.assertContains(r_beh, 'Ben Beta')
+        self.assertNotContains(r_beh, 'Ana Alpha')
+
+        r_inact = self.client.get(reverse('school_admin:students') + '?status=inactive')
+        self.assertContains(r_inact, 'Ben Beta')
+        self.assertNotContains(r_inact, 'Ana Alpha')
+
+    def test_10_sort_by_percent_and_last_log(self):
+        self.client.force_login(self.coord)
+        r_pct = self.client.get(reverse('school_admin:students') + '?sort=percent')
+        rows = list(r_pct.context['page_obj'].object_list)
+        self.assertEqual([r['full_name'] for r in rows], ['Ana Alpha', 'Ben Beta'])
+
+        r_last = self.client.get(reverse('school_admin:students') + '?sort=last_log')
+        rows_last = list(r_last.context['page_obj'].object_list)
+        self.assertEqual([r['full_name'] for r in rows_last], ['Ana Alpha', 'Ben Beta'])
+
+    def test_11_invalid_query_params_ignored_safely(self):
+        self.client.force_login(self.coord)
+        resp = self.client.get(reverse('school_admin:students') + '?section=abc&status=hacked&sort=drop_table')
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(len(resp.context['page_obj'].object_list), 2)
+
+    def test_12_csv_export_content_filters_and_injection_escaping(self):
+        self.client.force_login(self.coord)
+        resp = self.client.get(reverse('school_admin:students_export'))
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn(f'roster-{self.today:%Y-%m-%d}.csv', resp['Content-Disposition'])
+        body = resp.content.decode('utf-8-sig')
+        self.assertIn("'=EVIL_CO", body)
+        self.assertIn('Ana Alpha', body)
+        self.assertNotIn('Hidden Student', body)
+        self.assertNotIn('st1@secret.edu', body)
+
+        # Respects section filter
+        resp_sec1 = self.client.get(reverse('school_admin:students_export') + f'?section={self.sec1.pk}')
+        body_sec1 = resp_sec1.content.decode('utf-8-sig')
+        self.assertIn('Ana Alpha', body_sec1)
+        self.assertNotIn('Ben Beta', body_sec1)
+
+    def test_13_student_with_no_placement_shows_no_placement(self):
+        u_no = User.objects.create_user(username='st_no_pl', password='Password123!', first_name='No', last_name='Place')
+        Profile.objects.create(user=u_no, student_id='2023-099', section=self.sec1, share_with_school=True)
+        self.client.force_login(self.coord)
+        resp = self.client.get(reverse('school_admin:students'))
+        self.assertContains(resp, 'No placement')
+
+    def test_14_roster_constant_query_count_for_20_students(self):
+        from apps.placement.models import OJTPlacement
+        from apps.school_admin.selectors import roster
+        from datetime import timedelta
+        from decimal import Decimal
+
+        with self.assertNumQueries(4):
+            rows_2 = roster(self.coord, today=self.today)
+        self.assertEqual(len(rows_2), 2)
+
+        for i in range(18):
+            u = User.objects.create_user(username=f'bulk_s_{i}', password='Password123!', first_name='Bulk', last_name=f'S{i}')
+            Profile.objects.create(user=u, student_id=f'2024-{i:03d}', section=self.sec1, share_with_school=True)
+            OJTPlacement.objects.create(
+                user=u, company_name='Bulk Co', company_address='1 Main', supervisor_name='Sup',
+                supervisor_email='s@bulk.test', required_hours=Decimal('400.00'),
+                start_date=self.today - timedelta(days=5), end_date=self.today + timedelta(days=30),
+            )
+
+        with self.assertNumQueries(4):
+            rows_20 = roster(self.coord, today=self.today)
+        self.assertEqual(len(rows_20), 20)
+
+    def test_15_create_section_and_view_detail(self):
+        self.client.force_login(self.coord)
+        resp = self.client.post(
+            reverse('school_admin:sections'),
+            {'name': 'BSCS 4C', 'term': 'OJT 2026'},
+            follow=True,
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'BSCS 4C')
+        self.assertTrue(Section.objects.filter(name='BSCS 4C', coordinator=self.coord).exists())
+
+    def test_16_regenerate_code_changes_code_and_old_code_fails(self):
+        old_code = self.sec1.invite_code
+        self.client.force_login(self.coord)
+        resp = self.client.post(reverse('school_admin:section_regenerate', args=[self.sec1.pk]), follow=True)
+        self.assertEqual(resp.status_code, 200)
+        self.sec1.refresh_from_db()
+        self.assertNotEqual(self.sec1.invite_code, old_code)
+
+        # Student cannot join with old code
+        new_student = User.objects.create_user(username='st_new', password='Password123!')
+        Profile.objects.create(user=new_student, role='student')
+        self.client.force_login(new_student)
+        join_old = self.client.post(reverse('school_admin:join'), {'invite_code': old_code, 'consent': 'on'}, follow=True)
+        self.assertContains(join_old, 'Invalid code')
+
+    def test_17_deactivate_section_blocks_join_and_reactivate_allows_join(self):
+        self.client.force_login(self.coord)
+        self.client.post(reverse('school_admin:section_toggle', args=[self.sec1.pk]))
+        self.sec1.refresh_from_db()
+        self.assertFalse(self.sec1.is_active)
+
+        new_student = User.objects.create_user(username='st_deact', password='Password123!')
+        Profile.objects.create(user=new_student, role='student')
+        self.client.force_login(new_student)
+        blocked = self.client.post(reverse('school_admin:join'), {'invite_code': self.sec1.invite_code, 'consent': 'on'}, follow=True)
+        self.assertContains(blocked, 'Invalid code')
+
+        self.client.force_login(self.coord)
+        self.client.post(reverse('school_admin:section_toggle', args=[self.sec1.pk]))
+        self.sec1.refresh_from_db()
+        self.assertTrue(self.sec1.is_active)
+
+        self.client.force_login(new_student)
+        ok = self.client.post(reverse('school_admin:join'), {'invite_code': self.sec1.invite_code, 'consent': 'on'}, follow=True)
+        self.assertContains(ok, 'Joined section')
+
+    def test_18_empty_roster_state_links_to_sections(self):
+        fresh_coord = User.objects.create_user(username='c_fresh', password='Password123!')
+        Profile.objects.create(user=fresh_coord, role='coordinator')
+        self.client.force_login(fresh_coord)
+        resp = self.client.get(reverse('school_admin:students'))
+        self.assertContains(resp, 'No students are sharing progress yet. Give them your section invite code.')
+        self.assertContains(resp, reverse('school_admin:sections'))
+
+

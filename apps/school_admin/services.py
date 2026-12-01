@@ -1,4 +1,5 @@
-from apps.school_admin.models import Section
+from apps.placement.pace import compute_pace
+from apps.school_admin.models import Section, generate_invite_code
 from apps.user_profile.models import Profile
 
 
@@ -60,3 +61,45 @@ def set_sharing(profile, enabled):
     profile.share_with_school = bool(enabled)
     profile.save(update_fields=['share_with_school'])
     return profile.share_with_school
+
+
+def compute_student_pace(placement, logged_hours, last_14_hours, today):
+    """Adapter calling apps.placement.pace.compute_pace for a student placement."""
+    return compute_pace(
+        required_hours=placement.required_hours,
+        logged_hours=logged_hours,
+        start_date=placement.start_date,
+        end_date=placement.end_date,
+        today=today,
+        daily_hours=placement.daily_hours,
+        working_days=placement.working_days,
+        last_14_days_hours=last_14_hours,
+    )
+
+
+def create_section(coordinator, name, term):
+    """Create a new Section owned by coordinator with an auto-generated invite code."""
+    return Section.objects.create(
+        coordinator=coordinator,
+        name=name.strip(),
+        term=term.strip(),
+    )
+
+
+def regenerate_section_code(section):
+    """Replace a section's invite_code with a fresh unique code."""
+    for _ in range(10):
+        candidate = generate_invite_code()
+        if not Section.objects.filter(invite_code=candidate).exists():
+            section.invite_code = candidate
+            section.save(update_fields=['invite_code'])
+            return section.invite_code
+    raise SectionJoinError('Could not generate a unique invite code. Please try again.')
+
+
+def toggle_section_active(section):
+    """Flip section.is_active and persist."""
+    section.is_active = not section.is_active
+    section.save(update_fields=['is_active'])
+    return section.is_active
+

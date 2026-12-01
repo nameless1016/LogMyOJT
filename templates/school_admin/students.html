@@ -1,0 +1,126 @@
+{% extends 'school_admin/base_school.html' %}
+
+{% block title %}Students · School Coordinator · LogMyOJT{% endblock %}
+
+{% block school_content %}
+<div class="school-body">
+    <div class="school-container">
+        {% include 'shared/messages.html' %}
+
+        <div class="school-header">
+            <div>
+                <p class="eyebrow">Coordinator Roster</p>
+                <h2>Students</h2>
+            </div>
+            <a href="{% url 'school_admin:students_export' %}?q={{ q|urlencode }}&section={{ selected_section|urlencode }}&status={{ selected_status|urlencode }}&sort={{ selected_sort|urlencode }}" class="btn-stamp">Download CSV</a>
+        </div>
+
+        <form method="get" class="roster-toolbar" id="roster-filter-form">
+            <div class="toolbar-field toolbar-search">
+                <label for="id_roster_q" class="sr-only">Search students</label>
+                <input type="search" id="id_roster_q" name="q" value="{{ q }}" class="form-input" placeholder="Search name, ID, or company...">
+            </div>
+
+            <div class="toolbar-field">
+                <label for="id_roster_section" class="sr-only">Filter by section</label>
+                <select id="id_roster_section" name="section" class="form-input auto-submit-filter">
+                    <option value="">All sections</option>
+                    {% for sec in sections %}
+                        <option value="{{ sec.pk }}" {% if selected_section == sec.pk|stringformat:"s" %}selected{% endif %}>{{ sec.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="toolbar-field">
+                <label for="id_roster_status" class="sr-only">Filter by status</label>
+                <select id="id_roster_status" name="status" class="form-input auto-submit-filter">
+                    <option value="">All statuses</option>
+                    <option value="on_track" {% if selected_status == 'on_track' %}selected{% endif %}>On track</option>
+                    <option value="behind" {% if selected_status == 'behind' %}selected{% endif %}>Behind</option>
+                    <option value="completed" {% if selected_status == 'completed' %}selected{% endif %}>Completed</option>
+                    <option value="inactive" {% if selected_status == 'inactive' %}selected{% endif %}>Inactive (7d+)</option>
+                </select>
+            </div>
+
+            <div class="toolbar-field">
+                <label for="id_roster_sort" class="sr-only">Sort roster</label>
+                <select id="id_roster_sort" name="sort" class="form-input auto-submit-filter">
+                    <option value="name" {% if selected_sort == 'name' %}selected{% endif %}>Sort: Name</option>
+                    <option value="percent" {% if selected_sort == 'percent' %}selected{% endif %}>Sort: Percent</option>
+                    <option value="last_log" {% if selected_sort == 'last_log' %}selected{% endif %}>Sort: Last log</option>
+                </select>
+            </div>
+
+            <button type="submit" class="btn-ghost-sm">Apply</button>
+        </form>
+
+        <div class="school-card roster-table-card">
+            {% if page_obj.object_list %}
+            <table class="roster-table">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Section</th>
+                        <th>Company</th>
+                        <th>Progress</th>
+                        <th>Pace</th>
+                        <th>Pending</th>
+                        <th>Last log</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in page_obj.object_list %}
+                    <tr>
+                        <td data-label="Name">
+                            <a href="{% url 'school_admin:students' %}?q={{ row.full_name|urlencode }}" class="roster-name-link">{{ row.full_name }}</a>
+                            <div class="roster-student-id">{{ row.student_id }}</div>
+                        </td>
+                        <td data-label="Section">{{ row.section_name }}</td>
+                        <td data-label="Company">{{ row.company }}</td>
+                        <td data-label="Progress">
+                            <div class="mini-progress-wrap">
+                                <svg class="mini-progress-svg" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true">
+                                    <rect x="0" y="0" width="100" height="8" rx="4" class="prog-track"></rect>
+                                    <rect x="0" y="0" width="{{ row.percent }}" height="8" rx="4" class="prog-fill"></rect>
+                                </svg>
+                                <span class="mini-pct">{{ row.logged_hours }} / {{ row.required_hours }} h</span>
+                            </div>
+                        </td>
+                        <td data-label="Pace">
+                            <span class="pace-chip pace-{{ row.pace_status }}">
+                                <span aria-hidden="true">{% if row.pace_status == 'completed' %}★{% elif row.pace_status == 'on_track' %}✓{% elif row.pace_status == 'behind' or row.pace_status == 'impossible' %}⚠{% else %}◷{% endif %}</span>
+                                {{ row.pace_status }}
+                            </span>
+                        </td>
+                        <td data-label="Pending" class="col-num">{{ row.pending_verifications }}</td>
+                        <td data-label="Last log" class="col-num">
+                            {% if row.last_log_date %}{{ row.last_log_date|date:"Y-m-d" }}{% else %}—{% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="school-empty-state">
+                <p>No students are sharing progress yet. Give them your section invite code.</p>
+                <a href="{% url 'school_admin:sections' %}" class="btn-stamp">Go to Sections</a>
+            </div>
+            {% endif %}
+        </div>
+
+        {% if page_obj.has_other_pages %}
+        <div class="school-pagination">
+            <span class="page-info">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+            <div class="page-links">
+                {% if page_obj.has_previous %}
+                    <a href="?page={{ page_obj.previous_page_number }}&q={{ q|urlencode }}&section={{ selected_section|urlencode }}&status={{ selected_status|urlencode }}&sort={{ selected_sort|urlencode }}" class="btn-ghost-sm">← Prev</a>
+                {% endif %}
+                {% if page_obj.has_next %}
+                    <a href="?page={{ page_obj.next_page_number }}&q={{ q|urlencode }}&section={{ selected_section|urlencode }}&status={{ selected_status|urlencode }}&sort={{ selected_sort|urlencode }}" class="btn-ghost-sm">Next →</a>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

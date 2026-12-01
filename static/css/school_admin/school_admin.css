@@ -8,27 +8,411 @@
 }
 
 .school-container {
-  max-width: 960px;
+  max-width: 1040px;
   margin: 0 auto;
+}
+
+.school-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.school-header h2 {
+  font-family: 'Fraunces', serif;
+  font-size: 1.75rem;
+  margin: 0.2rem 0 0;
+  color: var(--ink);
+}
+
+.school-term-badge {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.78rem;
+  padding: 0.35rem 0.7rem;
+  border-radius: 6px;
+  border: 1px solid var(--card-border, var(--parchment-line));
+  background: var(--card-bg, #ffffff);
+  color: var(--ink);
+}
+
+.school-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+
+.school-stat-tile {
+  background: var(--card-bg, #ffffff);
+  border: 1px solid var(--card-border, var(--parchment-line));
+  border-radius: 8px;
+  padding: 0.9rem 1rem;
+  box-shadow: var(--shadow-soft);
+}
+
+.school-stat-tile .num {
+  font-family: 'Fraunces', serif;
+  font-size: 1.45rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.school-stat-tile .lbl {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-mute);
+  margin-top: 0.2rem;
+}
+
+.school-overview-grid {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 1.25rem;
 }
 
 .school-card {
   background: var(--card-bg, #ffffff);
   border: 1.5px solid var(--card-border, var(--parchment-line));
   border-radius: 8px;
-  padding: 2rem;
+  padding: 1.35rem;
   box-shadow: var(--shadow-soft);
 }
 
-.school-card h2 {
+.school-card h3 {
   font-family: 'Fraunces', serif;
-  font-size: 1.6rem;
-  margin: 0.25rem 0 0.5rem;
+  font-size: 1.15rem;
+  margin: 0 0 0.9rem;
   color: var(--ink);
 }
 
-.school-sub {
-  color: var(--text-mute);
-  font-size: 0.92rem;
+.school-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.9rem;
+}
+
+.school-card-head h3 {
   margin: 0;
+}
+
+.attention-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.attention-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid var(--card-border, var(--parchment-line));
+  border-radius: 6px;
+  background: var(--parchment);
+}
+
+.attention-main {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.attention-name,
+.roster-name-link,
+.section-mini-title {
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.attention-name:hover,
+.roster-name-link:hover,
+.section-mini-title:hover {
+  color: var(--stamp-text, var(--stamp));
+  text-decoration: underline;
+}
+
+.attention-company,
+.roster-student-id,
+.section-mini-meta {
+  font-size: 0.8rem;
+  color: var(--text-mute);
+}
+
+.mini-progress-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.3rem;
+}
+
+.mini-progress-svg {
+  width: 84px;
+  height: 8px;
+  flex-shrink: 0;
+}
+
+.prog-track {
+  fill: var(--parchment-line);
+}
+
+.prog-fill {
+  fill: var(--stamp);
+}
+
+.mini-pct {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.75rem;
+  color: var(--text);
+}
+
+.pace-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.72rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+  background: rgba(27, 42, 65, 0.08);
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.pace-completed,
+.pace-on_track {
+  background: rgba(79, 121, 66, 0.14);
+  color: var(--approved);
+}
+
+.pace-behind,
+.pace-impossible,
+.pace-ended_incomplete {
+  background: rgba(179, 57, 44, 0.12);
+  color: var(--error);
+}
+
+.section-cards-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.section-mini-card {
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--card-border, var(--parchment-line));
+  border-radius: 6px;
+  background: var(--parchment);
+}
+
+.section-mini-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.section-mini-count {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.74rem;
+  color: var(--text-mute);
+}
+
+.invite-copy-row {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: 0.55rem;
+  flex-wrap: wrap;
+}
+
+.invite-code-input {
+  width: 120px;
+  padding: 0.25rem 0.5rem;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  border: 1px solid var(--card-border, var(--parchment-line));
+  border-radius: 4px;
+  background: var(--input-bg, #ffffff);
+  color: var(--ink);
+}
+
+.roster-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+  align-items: center;
+}
+
+.toolbar-search {
+  flex: 1 1 220px;
+}
+
+.roster-table-card {
+  padding: 0;
+  overflow-x: auto;
+}
+
+.roster-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.roster-table th,
+.roster-table td {
+  padding: 0.75rem 0.9rem;
+  border-bottom: 1px solid var(--card-border, var(--parchment-line));
+  text-align: left;
+  font-size: 0.88rem;
+}
+
+.roster-table th {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-mute);
+}
+
+.col-num {
+  font-family: 'IBM Plex Mono', monospace;
+}
+
+.school-empty-state {
+  text-align: center;
+  padding: 2.5rem 1.25rem;
+  color: var(--text-mute);
+}
+
+.school-empty-state p {
+  margin-bottom: 1rem;
+}
+
+.school-empty-inline {
+  color: var(--text-mute);
+  font-size: 0.9rem;
+  margin: 0;
+}
+
+.school-pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 1rem;
+}
+
+.invite-hero-box {
+  margin: 1.25rem 0;
+  padding: 1rem 1.15rem;
+  border-radius: 8px;
+  background: var(--parchment);
+  border: 1px solid var(--card-border, var(--parchment-line));
+}
+
+.invite-hero-label {
+  display: block;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  color: var(--text-mute);
+  margin-bottom: 0.45rem;
+}
+
+.invite-hero-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.invite-hero-input {
+  flex: 1 1 180px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  padding: 0.6rem 0.85rem;
+  border: 1px solid var(--card-border, var(--parchment-line));
+  border-radius: 6px;
+  background: var(--input-bg, #ffffff);
+  color: var(--ink);
+}
+
+.section-detail-meta {
+  display: flex;
+  gap: 0.6rem;
+  font-size: 0.9rem;
+  color: var(--text-mute);
+}
+
+.section-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.inline-form {
+  display: inline-block;
+  margin: 0;
+}
+
+@media (max-width: 900px) {
+  .school-stats-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .school-overview-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .school-stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .roster-table thead {
+    display: none;
+  }
+
+  .roster-table,
+  .roster-table tbody,
+  .roster-table tr,
+  .roster-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .roster-table tr {
+    padding: 0.65rem 0.5rem;
+    border-bottom: 2px solid var(--card-border, var(--parchment-line));
+  }
+
+  .roster-table td {
+    display: flex;
+    justify-content: space-between;
+    border-bottom: none;
+    padding: 0.35rem 0.5rem;
+  }
+
+  .roster-table td::before {
+    content: attr(data-label);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    color: var(--text-mute);
+  }
 }

@@ -1,0 +1,49 @@
+{% extends 'school_admin/base_school.html' %}
+
+{% block title %}{{ section.name }} · Sections · LogMyOJT{% endblock %}
+
+{% block school_content %}
+<div class="school-body">
+    <div class="school-container">
+        {% include 'shared/messages.html' %}
+
+        <div class="school-header">
+            <div>
+                <p class="eyebrow">{{ section.term }}</p>
+                <h2>{{ section.name }}</h2>
+            </div>
+            <a href="{% url 'school_admin:sections' %}" class="btn-ghost-sm">← All Sections</a>
+        </div>
+
+        <div class="school-card section-detail-card">
+            <div class="section-detail-meta">
+                <span>Status: <strong>{% if section.is_active %}Active{% else %}Inactive{% endif %}</strong></span>
+                <span>&middot;</span>
+                <span><strong>{{ student_count }}</strong> sharing student{{ student_count|pluralize }}</span>
+            </div>
+
+            <div class="invite-hero-box">
+                <label for="id_big_invite_code" class="invite-hero-label">Section Invite Code</label>
+                <div class="invite-hero-row">
+                    <input type="text" id="id_big_invite_code" readonly value="{{ section.invite_code }}" class="invite-hero-input">
+                    <button type="button" class="btn-stamp btn-copy-invite">Copy code</button>
+                </div>
+            </div>
+
+            <div class="section-detail-actions">
+                <form method="post" action="{% url 'school_admin:section_regenerate' section.pk %}" class="confirm-regenerate-form" data-no-submit-guard="1">
+                    {% csrf_token %}
+                    <button type="submit" class="btn-ghost-sm">Regenerate code</button>
+                </form>
+
+                <form method="post" action="{% url 'school_admin:section_toggle' section.pk %}" class="inline-form">
+                    {% csrf_token %}
+                    <button type="submit" class="btn-ghost-sm">
+                        {% if section.is_active %}Deactivate section{% else %}Activate section{% endif %}
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
