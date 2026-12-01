@@ -85,6 +85,7 @@ INSTALLED_APPS = [
     'apps.reports',
     'apps.summary',
     'apps.verification',
+    'apps.school_admin',
 ]
 
 MIDDLEWARE = [
@@ -97,6 +98,7 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'axes.middleware.AxesMiddleware',
+    'apps.school_admin.middleware.CoordinatorRedirectMiddleware',
     'config.middleware.ContentSecurityPolicyMiddleware',
 ]
 

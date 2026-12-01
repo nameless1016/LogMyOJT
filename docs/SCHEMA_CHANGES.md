@@ -21,3 +21,7 @@ Final schema additions applied beyond the initial ERD baseline (all live in the 
 | `user_settings` | `in_app_reminders` | `BooleanField (default=True)` | Controls whether daily/pace in-app reminders are generated. |
 | `user_settings` | `default_break_minutes` | `PositiveSmallIntegerField (default=0)` | Default unpaid break minutes prefilled on new time log forms. |
 | `user_settings` | `time_format` | `CharField (max_length=3, default='12h')` | Preferred time display format (`12h` or `24h`). |
+| `section` | `section` (new table) | `name, term, invite_code, coordinator_id, is_active, created_at` | Stores OJT class sections and unique invite codes for school coordinators. |
+| `profile` | `role` | `CharField (max_length=12, default='student')` | Distinguishes `student` and `coordinator` accounts. |
+| `profile` | `section_id` | `ForeignKey (section, null=True, SET_NULL)` | Links a student profile to their enrolled OJT section. |
+| `profile` | `share_with_school` | `BooleanField (default=False)` | Explicit student consent flag controlling coordinator visibility. |

@@ -1,0 +1,16 @@
+{% extends 'school_admin/base_school.html' %}
+
+{% block title %}School Coordinator · LogMyOJT{% endblock %}
+
+{% block school_content %}
+<div class="school-body">
+    <div class="school-container">
+        {% include 'shared/messages.html' %}
+        <div class="school-card">
+            <p class="eyebrow">School Coordinator</p>
+            <h2>{{ active_tab|title }}</h2>
+            <p class="school-sub">Your coordinator workspace is ready. Sections and student tracking will appear here.</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

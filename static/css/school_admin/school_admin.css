@@ -1,0 +1,34 @@
+.school-dashboard {
+  min-height: 100vh;
+  background: var(--parchment);
+}
+
+.school-body {
+  padding: 2rem 1.5rem;
+}
+
+.school-container {
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+.school-card {
+  background: var(--card-bg, #ffffff);
+  border: 1.5px solid var(--card-border, var(--parchment-line));
+  border-radius: 8px;
+  padding: 2rem;
+  box-shadow: var(--shadow-soft);
+}
+
+.school-card h2 {
+  font-family: 'Fraunces', serif;
+  font-size: 1.6rem;
+  margin: 0.25rem 0 0.5rem;
+  color: var(--ink);
+}
+
+.school-sub {
+  color: var(--text-mute);
+  font-size: 0.92rem;
+  margin: 0;
+}

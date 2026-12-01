@@ -1,0 +1,61 @@
+{% extends 'shared/base.html' %}
+{% load static %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/shared/tabs.css' %}">
+<link rel="stylesheet" href="{% static 'css/school_admin/school_admin.css' %}">
+{% block school_css %}{% endblock %}
+{% endblock %}
+
+{% block messages %}{% endblock %}
+
+{% block content %}
+<div class="dashboard school-dashboard">
+    <header class="top-bar">
+        <a href="{% url 'school_admin:dashboard' %}" class="brand-mark">LOG·MY·OJT</a>
+        <div class="top-bar-nav">
+            <span class="term-tag">School view</span>
+            <div class="nav-user">
+                <button class="user-chip-btn" id="nav-user-toggle" type="button" aria-haspopup="true" aria-expanded="false">
+                    <span class="chip-avatar">
+                        {% if profile.profile_image %}
+                            <img src="{{ profile.profile_image.url }}" alt="">
+                        {% else %}
+                            {{ request.user.username|slice:":1"|upper }}
+                        {% endif %}
+                    </span>
+                    <span>{{ request.user.first_name|default:request.user.username }}</span>
+                    <span class="chip-caret" aria-hidden="true">▾</span>
+                </button>
+                <div class="nav-dropdown" id="nav-dropdown">
+                    <a href="{% url 'profile:profile' %}" class="{% if active_tab == 'profile' %}active{% endif %}">Profile</a>
+                    <a href="{% url 'user_settings:settings' %}" class="{% if active_tab == 'settings' %}active{% endif %}">Settings</a>
+                    <div class="dropdown-divider"></div>
+                    <form method="post" action="{% url 'login:logout' %}" class="nav-logout-form" data-no-submit-guard="1">
+                        {% csrf_token %}
+                        <button type="submit">Log out</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <nav class="app-tabs" aria-label="School coordinator navigation">
+        <div class="app-tabs-inner">
+            <a href="{% url 'school_admin:dashboard' %}" class="app-tab{% if active_tab == 'overview' %} is-active{% endif %}"{% if active_tab == 'overview' %} aria-current="page"{% endif %}>Overview</a>
+            <a href="{% url 'school_admin:students' %}" class="app-tab{% if active_tab == 'students' %} is-active{% endif %}"{% if active_tab == 'students' %} aria-current="page"{% endif %}>Students</a>
+            <a href="{% url 'school_admin:sections' %}" class="app-tab{% if active_tab == 'sections' %} is-active{% endif %}"{% if active_tab == 'sections' %} aria-current="page"{% endif %}>Sections</a>
+        </div>
+    </nav>
+
+    <main id="main-content" tabindex="-1">
+        {% block school_content %}{% endblock %}
+    </main>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/shared/nav.js' %}"></script>
+<script src="{% static 'js/school_admin/school_admin.js' %}"></script>
+{% block school_js %}{% endblock %}
+{% endblock %}
