@@ -185,3 +185,84 @@ class PlacementViewsTests(TestCase):
         self.assertContains(resp, 'fall outside the updated date range')
         self.assertContains(resp, 'No logs were deleted')
         self.assertTrue(TimeLog.objects.filter(pk=log.pk).exists())
+
+
+class PaceCalculationTableTests(TestCase):
+    def test_pace_table_cases(self):
+        from apps.placement.pace import compute_pace
+
+        # 2026-11-30 is Monday
+        mon = datetime.date(2026, 11, 30)
+        fri = datetime.date(2026, 12, 4)
+        sat = datetime.date(2026, 12, 5)
+        sun = datetime.date(2026, 12, 6)
+
+        cases = [
+            # (name, kwargs, expected_status, expected_remaining, expected_percent)
+            ('completed_exact', dict(required_hours=100, logged_hours=100, start_date=mon, end_date=fri, today=mon, daily_hours=8, working_days='0,1,2,3,4', last_14_days_hours=40), 'completed', Decimal('0.00'), Decimal('100.0')),
+            ('over_logged_clamped_100', dict(required_hours=100, logged_hours=125, start_date=mon, end_date=fri, today=mon, daily_hours=8, working_days='0,1,2,3,4', last_14_days_hours=40), 'completed', Decimal('0.00'), Decimal('100.0')),
+            ('not_started', dict(required_hours=400, logged_hours=0, start_date=datetime.date(2026, 12, 7), end_date=datetime.date(2027, 2, 1), today=mon, daily_hours=8, working_days='0,1,2,3,4', last_14_days_hours=0), 'not_started', Decimal('400.00'), Decimal('0.0')),
+            ('ended_incomplete', dict(required_hours=400, logged_hours=200, start_date=datetime.date(2026, 10, 1), end_date=datetime.date(2026, 11, 27), today=mon, daily_hours=8, working_days='0,1,2,3,4', last_14_days_hours=16), 'ended_incomplete', Decimal('200.00'), Decimal('50.0')),
+            ('ended_but_completed_is_completed', dict(required_hours=400, logged_hours=400, start_date=datetime.date(2026, 10, 1), end_date=datetime.date(2026, 11, 27), today=mon, daily_hours=8, working_days='0,1,2,3,4', last_14_days_hours=16), 'completed', Decimal('0.00'), Decimal('100.0')),
+            ('weekend_only_remaining_impossible', dict(required_hours=100, logged_hours=90, start_date=mon, end_date=sun, today=sat, daily_hours=8, working_days='0,1,2,3,4', last_14_days_hours=40), 'impossible', Decimal('10.00'), Decimal('90.0')),
+            ('weekend_working_subset_on_track', dict(required_hours=100, logged_hours=88, start_date=mon, end_date=sun, today=sat, daily_hours=8, working_days='5,6', last_14_days_hours=16), 'on_track', Decimal('12.00'), Decimal('88.0')),
+            ('zero_logs_on_track', dict(required_hours=40, logged_hours=0, start_date=mon, end_date=fri, today=mon, daily_hours=8, working_days='0,1,2,3,4', last_14_days_hours=0), 'on_track', Decimal('40.00'), Decimal('0.0')),
+            ('exact_daily_hours_boundary_on_track', dict(required_hours=40, logged_hours=0, start_date=mon, end_date=fri, today=mon, daily_hours=8, working_days='0,1,2,3,4', last_14_days_hours=40), 'on_track', Decimal('40.00'), Decimal('0.0')),
+            ('just_above_daily_slightly_behind', dict(required_hours=41, logged_hours=0, start_date=mon, end_date=fri, today=mon, daily_hours=8, working_days='0,1,2,3,4', last_14_days_hours=40), 'slightly_behind', Decimal('41.00'), Decimal('0.0')),
+            ('exact_1_25_boundary_is_slightly_behind', dict(required_hours=50, logged_hours=0, start_date=mon, end_date=fri, today=mon, daily_hours=8, working_days='0,1,2,3,4', last_14_days_hours=40), 'slightly_behind', Decimal('50.00'), Decimal('0.0')),
+            ('just_above_1_25_boundary_is_behind', dict(required_hours=51, logged_hours=0, start_date=mon, end_date=fri, today=mon, daily_hours=8, working_days='0,1,2,3,4', last_14_days_hours=40), 'behind', Decimal('51.00'), Decimal('0.0')),
+            ('exact_12_hours_is_behind_not_impossible', dict(required_hours=60, logged_hours=0, start_date=mon, end_date=fri, today=mon, daily_hours=8, working_days='0,1,2,3,4', last_14_days_hours=40), 'behind', Decimal('60.00'), Decimal('0.0')),
+            ('above_12_hours_is_impossible', dict(required_hours=61, logged_hours=0, start_date=mon, end_date=fri, today=mon, daily_hours=8, working_days='0,1,2,3,4', last_14_days_hours=40), 'impossible', Decimal('61.00'), Decimal('0.0')),
+            ('mon_wed_fri_subset_3_days', dict(required_hours=24, logged_hours=0, start_date=mon, end_date=fri, today=mon, daily_hours=8, working_days='0,2,4', last_14_days_hours=0), 'on_track', Decimal('24.00'), Decimal('0.0')),
+            ('mon_wed_fri_subset_30_hrs_behind', dict(required_hours=30, logged_hours=0, start_date=mon, end_date=fri, today=mon, daily_hours=8, working_days='0,2,4', last_14_days_hours=0), 'slightly_behind', Decimal('30.00'), Decimal('0.0')),
+            ('six_day_week_mon_to_sat', dict(required_hours=48, logged_hours=0, start_date=mon, end_date=sat, today=mon, daily_hours=8, working_days='0,1,2,3,4,5', last_14_days_hours=48), 'on_track', Decimal('48.00'), Decimal('0.0')),
+            ('custom_6h_daily_target_behind', dict(required_hours=40, logged_hours=0, start_date=mon, end_date=fri, today=mon, daily_hours=6, working_days='0,1,2,3,4', last_14_days_hours=30), 'behind', Decimal('40.00'), Decimal('0.0')),
+            ('final_day_8h_left_on_track', dict(required_hours=40, logged_hours=32, start_date=mon, end_date=fri, today=fri, daily_hours=8, working_days='0,1,2,3,4', last_14_days_hours=32), 'on_track', Decimal('8.00'), Decimal('80.0')),
+            ('negative_logged_clamped_0', dict(required_hours=100, logged_hours=-5, start_date=mon, end_date=datetime.date(2026, 12, 18), today=mon, daily_hours=8, working_days='0,1,2,3,4', last_14_days_hours=0), 'on_track', Decimal('100.00'), Decimal('0.0')),
+        ]
+
+        for name, kwargs, expected_status, expected_remaining, expected_pct in cases:
+            with self.subTest(case=name):
+                res = compute_pace(**kwargs)
+                self.assertEqual(res['status'], expected_status)
+                self.assertEqual(res['remaining_hours'], expected_remaining)
+                self.assertEqual(res['percent'], expected_pct)
+                self.assertTrue(res['message'])
+
+    def test_projected_finish_date_zero_vs_positive_average(self):
+        from apps.placement.pace import compute_pace
+
+        mon = datetime.date(2026, 11, 30)
+        end = datetime.date(2026, 12, 18)
+
+        res_zero = compute_pace(100, 20, mon, end, mon, 8, '0,1,2,3,4', 0)
+        self.assertIsNone(res_zero['projected_finish_date'])
+        self.assertEqual(res_zero['recent_daily_average'], Decimal('0.00'))
+
+        # 14 calendar days ending Mon 2026-11-30 has 10 weekdays (Mon Nov 17..Mon Nov 30).
+        # 80 hours / 10 working days = 8.00 hrs/day -> 80 remaining / 8 = 10 working days -> Mon Dec 14.
+        res_pos = compute_pace(100, 20, mon, end, mon, 8, '0,1,2,3,4', 80)
+        self.assertEqual(res_pos['recent_daily_average'], Decimal('8.00'))
+        self.assertEqual(res_pos['projected_finish_date'], datetime.date(2026, 12, 14))
+
+    def test_placement_form_validates_daily_hours_and_working_days(self):
+        data = {
+            'company_name': 'Acme Tech',
+            'company_address': '123 Main St',
+            'supervisor_name': 'Engr. Santos',
+            'supervisor_email': 'santos@acme.test',
+            'supervisor_phone': '',
+            'required_hours': '480',
+            'daily_hours': '15',
+            'working_days': ['0', '1'],
+            'start_date': '2026-01-01',
+            'end_date': '2026-05-01',
+        }
+        form_bad = PlacementForm(data=data)
+        self.assertFalse(form_bad.is_valid())
+        self.assertIn('daily_hours', form_bad.errors)
+
+        data['daily_hours'] = '8'
+        form_ok = PlacementForm(data=data)
+        self.assertTrue(form_ok.is_valid())
+        self.assertEqual(form_ok.cleaned_data['working_days'], '0,1')

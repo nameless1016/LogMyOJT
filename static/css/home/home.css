@@ -404,3 +404,65 @@
     grid-template-columns: 1fr;
   }
 }
+
+.metrics-grid-5 {
+  grid-template-columns: repeat(5, 1fr);
+}
+
+@media (max-width: 720px) {
+  .metrics-grid-5 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.pace-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  border-radius: 8px;
+  border: 1px solid var(--card-border, var(--parchment-line));
+  margin-bottom: 1.25rem;
+}
+
+.pace-icon {
+  font-weight: 700;
+  font-size: 1rem;
+  line-height: 1.3;
+}
+
+.pace-message {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.pace-meta {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.76rem;
+  color: var(--text-mute);
+  margin-top: 0.2rem;
+}
+
+.pace-completed,
+.pace-on_track {
+  background: rgba(79, 121, 66, 0.12);
+  border-color: rgba(79, 121, 66, 0.35);
+}
+
+.pace-not_started {
+  background: rgba(27, 42, 65, 0.06);
+  border-color: rgba(27, 42, 65, 0.2);
+}
+
+.pace-slightly_behind {
+  background: rgba(217, 119, 6, 0.12);
+  border-color: rgba(217, 119, 6, 0.35);
+}
+
+.pace-behind,
+.pace-impossible,
+.pace-ended_incomplete {
+  background: rgba(180, 35, 24, 0.1);
+  border-color: rgba(180, 35, 24, 0.35);
+}

@@ -1,5 +1,6 @@
+from datetime import timedelta
 from decimal import Decimal
-from django.db.models import Avg, Subquery
+from django.db.models import Avg, Count, Q, Subquery, Sum
 from .models import ActivityNote, TimeLog
 
 
@@ -127,3 +128,41 @@ def logs_missing_notes(user):
         .select_related('placement')
         .order_by('-log_date', '-time_in')
     )
+
+
+def totals_for_placement(placement):
+    """
+    Aggregate logged, approved, pending, and rejected hour totals (plus pending count)
+    for a placement using conditional Sum. Open logs (time_out is None) count as 0.
+    """
+    closed = Q(time_out__isnull=False)
+    agg = TimeLog.objects.filter(placement=placement).aggregate(
+        logged_total=Sum('hours_computed', filter=closed),
+        approved_total=Sum('hours_computed', filter=closed & Q(status='approved')),
+        pending_total=Sum('hours_computed', filter=closed & Q(status='pending')),
+        rejected_total=Sum('hours_computed', filter=closed & Q(status='rejected')),
+        pending_count=Count('id', filter=closed & Q(status='pending')),
+    )
+    return {
+        'logged_total': agg['logged_total'] or Decimal('0.00'),
+        'approved_total': agg['approved_total'] or Decimal('0.00'),
+        'pending_total': agg['pending_total'] or Decimal('0.00'),
+        'rejected_total': agg['rejected_total'] or Decimal('0.00'),
+        'pending_count': agg['pending_count'] or 0,
+    }
+
+
+def last_14_days_hours_for_placement(placement, today):
+    """Return total closed hours logged in the last 14 calendar days [today-13, today]."""
+    start_window = today - timedelta(days=13)
+    total = (
+        TimeLog.objects
+        .filter(
+            placement=placement,
+            time_out__isnull=False,
+            log_date__gte=start_window,
+            log_date__lte=today,
+        )
+        .aggregate(total=Sum('hours_computed'))['total']
+    )
+    return total or Decimal('0.00')

@@ -114,6 +114,25 @@
                                 <div class="field-error">{{ form.end_date.errors.0 }}</div>
                             {% endif %}
                         </div>
+
+                        <div class="field">
+                            <label for="{{ form.daily_hours.id_for_label }}">Hours per Working Day</label>
+                            {{ form.daily_hours }}
+                            <div class="field-help">Typical shift length (1 to 12 hours).</div>
+                            {% if form.daily_hours.errors %}
+                                <div class="field-error">{{ form.daily_hours.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="field">
+                            <span class="field-label-text">Working Days</span>
+                            <div class="working-days-grid">
+                                {{ form.working_days }}
+                            </div>
+                            {% if form.working_days.errors %}
+                                <div class="field-error">{{ form.working_days.errors.0 }}</div>
+                            {% endif %}
+                        </div>
                     </div>
 
                     <div class="form-actions">

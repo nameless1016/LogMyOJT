@@ -31,6 +31,12 @@
                     </form>
                     {% endif %}
                     <button type="button" class="btn-stamp" id="btn-toggle-log">+ Log Hours</button>
+                    {% if stats.pending_count %}
+                    <a href="{% url 'time_log:history' %}?status=pending" class="btn-ghost-sm">Request approval for {{ stats.pending_count }} pending</a>
+                    {% endif %}
+                    {% if show_reports_tab %}
+                    <a href="#" class="btn-ghost-sm">Generate report</a>
+                    {% endif %}
                 </div>
                 {% endif %}
             </div>
@@ -69,23 +75,44 @@
                         </div>
                     </div>
 
+                    {% if pace %}
+                    <div class="pace-banner pace-{{ pace.status }}" role="status">
+                        <span class="pace-icon" aria-hidden="true">
+                            {% if pace.status == 'completed' %}★{% elif pace.status == 'on_track' %}✓{% elif pace.status == 'not_started' %}◷{% elif pace.status == 'slightly_behind' %}!{% else %}⚠{% endif %}
+                        </span>
+                        <div class="pace-body">
+                            <div class="pace-message">{{ pace.message }}</div>
+                            <div class="pace-meta">
+                                <span>{{ pace.days_left }} day{{ pace.days_left|pluralize }} left</span>
+                                {% if pace.projected_finish_date %}
+                                    <span>&middot; Projected finish: {{ pace.projected_finish_date|date:"M d, Y" }}</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+
                     <!-- Metric Tiles -->
-                    <div class="metrics-grid">
+                    <div class="metrics-grid metrics-grid-5">
                         <div class="metric-tile">
-                            <div class="num">{{ stats.total_logged }}</div>
-                            <div class="lbl">Hours Logged</div>
+                            <div class="num">{{ stats.logged_total }}</div>
+                            <div class="lbl">Logged</div>
+                        </div>
+                        <div class="metric-tile">
+                            <div class="num">{{ stats.approved_total }}</div>
+                            <div class="lbl">Approved</div>
+                        </div>
+                        <div class="metric-tile">
+                            <div class="num">{{ stats.pending_total }}</div>
+                            <div class="lbl">Pending</div>
                         </div>
                         <div class="metric-tile">
                             <div class="num">{{ stats.hours_remaining }}</div>
-                            <div class="lbl">Hours Remaining</div>
-                        </div>
-                        <div class="metric-tile">
-                            <div class="num">{{ placement.required_hours }}</div>
-                            <div class="lbl">Target Hours</div>
+                            <div class="lbl">Remaining</div>
                         </div>
                         <div class="metric-tile">
                             <div class="num">{{ stats.progress_percent }}%</div>
-                            <div class="lbl">Completed</div>
+                            <div class="lbl">Percent</div>
                         </div>
                     </div>
 
