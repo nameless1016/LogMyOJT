@@ -5,6 +5,7 @@ from django.utils import timezone
 
 from apps.placement.pace import compute_pace
 from apps.placement.services import get_active_placement
+from apps.reminders.services import generate_daily_reminders
 from apps.time_log.models import TimeLog
 from apps.time_log.selectors import last_14_days_hours_for_placement, totals_for_placement
 
@@ -37,6 +38,7 @@ def home_view(request):
     prev_open_log = None
 
     if placement:
+        generate_daily_reminders(request.user, today=today)
         totals = totals_for_placement(placement)
         last_14_hours = last_14_days_hours_for_placement(placement, today)
         pace = compute_pace(

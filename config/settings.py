@@ -112,6 +112,7 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'apps.user_settings.context_processors.dark_mode',
+                'apps.reminders.context_processors.unread_reminders',
             ],
         },
     },

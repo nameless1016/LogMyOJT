@@ -1,0 +1,67 @@
+{% extends 'shared/base_app.html' %}
+{% load static %}
+
+{% block title %}Reminders · LogMyOJT{% endblock %}
+
+{% block app_css %}
+<link rel="stylesheet" href="{% static 'css/reminders/reminders.css' %}">
+{% endblock %}
+
+{% block app_content %}
+<div class="dash-body">
+    <div class="dash-container">
+        {% include 'shared/messages.html' %}
+
+        <div class="dash-header">
+            <div>
+                <p class="eyebrow">Notifications</p>
+                <h2>Reminders</h2>
+            </div>
+            <div class="header-actions">
+                {% if unread_count %}
+                <form method="post" action="{% url 'reminders:mark_all_read' %}" class="inline-form">
+                    {% csrf_token %}
+                    <button type="submit" class="btn-stamp">Mark all read</button>
+                </form>
+                {% endif %}
+                <a href="{% url 'home:home' %}" class="btn-ghost-sm">← Back to Dashboard</a>
+            </div>
+        </div>
+
+        <div class="table-card reminders-card">
+            {% if reminders %}
+                <ul class="reminders-list">
+                    {% for item in reminders %}
+                    <li class="reminder-row {% if not item.is_read %}is-unread{% endif %}">
+                        <div class="reminder-main">
+                            <div class="reminder-meta">
+                                <span class="reminder-type-badge">{{ item.reminder_type }}</span>
+                                <span class="reminder-time">{{ item.sent_at|date:"M d, Y h:i A" }}</span>
+                                {% if not item.is_read %}
+                                    <span class="reminder-unread-dot" aria-label="Unread">Unread</span>
+                                {% endif %}
+                            </div>
+                            <p class="reminder-message">{{ item.message }}</p>
+                        </div>
+                        <div class="reminder-actions">
+                            <a href="{{ item.target_url }}" class="btn-ghost-sm">{{ item.target_label }}</a>
+                            {% if not item.is_read %}
+                            <form method="post" action="{% url 'reminders:mark_read' item.pk %}" class="inline-form">
+                                {% csrf_token %}
+                                <button type="submit" class="btn-ghost-sm">Mark read</button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <div class="reminders-empty">
+                    <p>You're all caught up! No reminders right now.</p>
+                    <a href="{% url 'home:home' %}" class="btn-stamp">Return to Dashboard</a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

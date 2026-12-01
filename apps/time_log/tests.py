@@ -726,7 +726,7 @@ class TimeLogManagementTests(TestCase):
             )
             ActivityNote.objects.create(time_log=log, description=f"Note {i}")
 
-        with self.assertNumQueries(7):
+        with self.assertNumQueries(8):
             resp_small = self.client.get(reverse("time_log:history"))
             self.assertEqual(resp_small.status_code, 200)
 
@@ -740,7 +740,7 @@ class TimeLogManagementTests(TestCase):
             )
             ActivityNote.objects.create(time_log=log, description=f"Note {i}")
 
-        with self.assertNumQueries(7):
+        with self.assertNumQueries(8):
             resp_ten = self.client.get(reverse("time_log:history"))
             self.assertEqual(resp_ten.status_code, 200)
             self.assertEqual(len(resp_ten.context["page_obj"]), 10)

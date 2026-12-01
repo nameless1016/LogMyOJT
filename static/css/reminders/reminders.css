@@ -1,0 +1,93 @@
+.reminders-card {
+  padding: 0;
+  overflow: hidden;
+}
+
+.reminders-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.reminder-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  padding: 1rem 1.2rem;
+  border-bottom: 1px solid var(--card-border, var(--parchment-line));
+}
+
+.reminder-row:last-child {
+  border-bottom: none;
+}
+
+.reminder-row.is-unread {
+  background: rgba(193, 98, 45, 0.06);
+}
+
+.reminder-main {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.reminder-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.35rem;
+}
+
+.reminder-type-badge {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  padding: 0.15rem 0.45rem;
+  border-radius: 4px;
+  background: rgba(27, 42, 65, 0.08);
+  color: var(--ink);
+}
+
+.reminder-time {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.74rem;
+  color: var(--text-mute);
+}
+
+.reminder-unread-dot {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--stamp);
+}
+
+.reminder-message {
+  margin: 0;
+  font-size: 0.94rem;
+  color: var(--text);
+  line-height: 1.45;
+}
+
+.reminder-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  align-items: center;
+}
+
+.inline-form {
+  display: inline-block;
+  margin: 0;
+}
+
+.reminders-empty {
+  text-align: center;
+  padding: 2.5rem 1.5rem;
+  color: var(--text-mute);
+}
+
+.reminders-empty p {
+  margin-bottom: 1rem;
+}

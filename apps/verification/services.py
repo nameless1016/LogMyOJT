@@ -12,7 +12,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.html import escape
 
-from apps.reminders.services import create_reminder
+from apps.reminders.services import create_reminder, email_notifications_enabled
 from apps.time_log.models import SupervisorVerification
 
 DISCLAIMER_TEXT = "This is a simple digital approval, not a legally binding e-signature."
@@ -320,11 +320,20 @@ def _apply_decision(verification, decision, clean_remarks, now):
     ])
 
     supervisor_name = time_log.placement.supervisor_name or 'your supervisor'
+    student_user = time_log.placement.user
+    msg = f"Your {time_log.log_date:%Y-%m-%d} log was {decision} by {supervisor_name}"
     create_reminder(
-        user=time_log.placement.user,
+        user=student_user,
         reminder_type='approval_update',
-        message=f"Your {time_log.log_date:%Y-%m-%d} log was {decision} by {supervisor_name}",
+        message=msg,
     )
+    if student_user.email and email_notifications_enabled(student_user):
+        send_mail(
+            subject=f"LogMyOJT: Time log {decision}",
+            message=f"Hello {student_user.first_name or student_user.username},\n\n{msg}.\n",
+            from_email=settings.DEFAULT_FROM_EMAIL,
+            recipient_list=[student_user.email],
+        )
 
 
 def process_decision(token, decision, remarks=''):

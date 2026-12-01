@@ -14,6 +14,12 @@
         <a href="{% url 'home:home' %}" class="brand-mark">LOG·MY·OJT</a>
         <div class="top-bar-nav">
             <span class="term-tag">OJT TERM 2026</span>
+            <a href="{% url 'reminders:list' %}" class="nav-bell-link{% if active_tab == 'reminders' %} is-active{% endif %}" aria-label="Reminders ({{ unread_reminders_count }} unread)">
+                <span class="nav-bell-icon" aria-hidden="true">🔔</span>
+                {% if unread_reminders_count %}
+                    <span class="nav-bell-badge">{{ unread_reminders_count }}</span>
+                {% endif %}
+            </a>
             <div class="nav-user">
                 <button class="user-chip-btn" id="nav-user-toggle" type="button" aria-haspopup="true" aria-expanded="false">
                     <span class="chip-avatar">
