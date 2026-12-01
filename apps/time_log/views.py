@@ -146,13 +146,15 @@ def log_create(request):
             messages.success(request, f'Logged {log.hours_computed} hours for {log.log_date}.')
             return redirect('time_log:history')
     else:
+        user_settings = getattr(request.user, 'settings', None)
+        default_break = user_settings.default_break_minutes if user_settings else 0
         form = TimeLogForm(
             placement=placement,
             initial={
                 'log_date': timezone.localdate().isoformat(),
                 'time_in': '08:00',
                 'time_out': '17:00',
-                'break_minutes': 0,
+                'break_minutes': default_break,
             },
         )
 

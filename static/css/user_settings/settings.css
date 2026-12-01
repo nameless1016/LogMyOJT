@@ -82,3 +82,102 @@
 .switch input:checked + .slider::before { transform: translateX(20px); }
 
 .settings-card .btn-stamp { margin-top: 1.6rem; width: 100%; }
+
+.settings-toast {
+  display: none;
+  margin-bottom: 1rem;
+  padding: 0.7rem 0.9rem;
+  border-radius: 6px;
+  background: #FEF2F2;
+  color: #991B1B;
+  border: 1px solid #FECACA;
+  font-size: 0.86rem;
+}
+
+.settings-field-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.9rem 0;
+  border-bottom: 1px solid var(--parchment-line);
+}
+
+.settings-field-row .label-text {
+  display: block;
+  font-size: 0.95rem;
+  color: var(--text);
+  font-weight: 500;
+}
+
+.settings-field-row .label-help {
+  font-size: 0.8rem;
+  color: var(--text-mute);
+  margin-top: 0.15rem;
+}
+
+.settings-compact-input {
+  width: 120px;
+  flex-shrink: 0;
+}
+
+.settings-section-divider {
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px dashed var(--rule, #d8cfbe);
+}
+
+.section-heading {
+  font-weight: 600;
+  margin-bottom: 0.35rem;
+}
+
+.section-help {
+  margin-bottom: 1rem;
+  color: var(--ink-light, #5c6b73);
+  font-size: 0.85rem;
+}
+
+.security-link {
+  display: inline-block;
+  text-decoration: none;
+}
+
+.danger-title {
+  color: #b3261e;
+}
+
+.danger-export-row {
+  margin-bottom: 1.25rem;
+}
+
+.delete-account-form .field {
+  margin-bottom: 0.85rem;
+}
+
+.btn-danger-full {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  border-radius: 6px;
+  border: none;
+  background: #b3261e;
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 0.92rem;
+  cursor: pointer;
+}
+
+.btn-danger-full:hover {
+  background: #8f1d17;
+}
+
+@media (max-width: 520px) {
+  .settings-field-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .settings-compact-input {
+    width: 100%;
+  }
+}

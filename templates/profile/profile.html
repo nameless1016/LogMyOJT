@@ -94,6 +94,42 @@
 
                 <button type="submit" class="btn-stamp">Save profile</button>
             </form>
+
+            <div class="profile-meta-section">
+                <div class="profile-meta-row">
+                    <span class="meta-label">Account created</span>
+                    <span class="meta-value">{{ request.user.date_joined|date:"M d, Y" }}</span>
+                </div>
+            </div>
+
+            <div class="profile-placement-card">
+                <div class="placement-card-head">
+                    <h3>Active OJT Placement</h3>
+                    <a href="{% url 'placement:placement' %}" class="btn-ghost-sm">Manage placement →</a>
+                </div>
+                {% if active_placement %}
+                    <div class="placement-readonly-grid">
+                        <div>
+                            <span class="meta-label">Company</span>
+                            <div class="meta-value">{{ active_placement.company_name }}</div>
+                        </div>
+                        <div>
+                            <span class="meta-label">Supervisor</span>
+                            <div class="meta-value">{{ active_placement.supervisor_name }}</div>
+                        </div>
+                        <div>
+                            <span class="meta-label">Dates</span>
+                            <div class="meta-value">{{ active_placement.start_date|date:"M d, Y" }} – {{ active_placement.end_date|date:"M d, Y" }}</div>
+                        </div>
+                        <div>
+                            <span class="meta-label">Required Hours</span>
+                            <div class="meta-value">{{ active_placement.required_hours }} hrs</div>
+                        </div>
+                    </div>
+                {% else %}
+                    <p class="placement-empty-msg">No active placement set up yet.</p>
+                {% endif %}
+            </div>
         </div>
     </div>
 {% endblock %}

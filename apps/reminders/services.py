@@ -56,17 +56,27 @@ def generate_daily_reminders(user, today=None, now_time=None):
     today = today or timezone.localdate()
     current_time = now_time or timezone.localtime().time()
 
+    user_settings = (
+        UserSettings.objects
+        .filter(user=user)
+        .only('in_app_reminders', 'reminder_time')
+        .first()
+    )
+    if user_settings is not None and not user_settings.in_app_reminders:
+        return []
+    cutoff_time = user_settings.reminder_time if user_settings is not None else datetime.time(17, 0)
+
     placement = get_active_placement(user)
     if placement is None:
         return []
 
     created = []
 
-    # 1. Daily log reminder (working day, inside placement dates, no log today, after 16:00)
+    # 1. Daily log reminder (working day, inside placement dates, no log today, after reminder_time)
     working_days = parse_working_days(placement.working_days)
     in_range = placement.start_date <= today <= placement.end_date
     is_working_day = today.weekday() in working_days
-    if in_range and is_working_day and current_time >= datetime.time(16, 0):
+    if in_range and is_working_day and current_time >= cutoff_time:
         has_log_today = TimeLog.objects.filter(placement=placement, log_date=today).exists()
         if not has_log_today and not _already_sent_today(user, 'daily_reminder', today):
             created.append(

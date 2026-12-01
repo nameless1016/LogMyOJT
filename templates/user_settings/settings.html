@@ -13,10 +13,12 @@
     <div class="settings-body">
         <div class="settings-card">
             {% include 'shared/messages.html' %}
+            <div id="settings-toast" class="settings-toast" role="alert" aria-live="polite"></div>
+
             <h2>Settings</h2>
             <p class="sub">Control how LogMyOJT looks and notifies you.</p>
 
-            <form method="post">
+            <form method="post" id="settings-form">
                 {% csrf_token %}
                 <div class="toggle-row">
                     <div>
@@ -28,23 +30,85 @@
                         <span class="slider"></span>
                     </label>
                 </div>
+
                 <div class="toggle-row">
                     <div>
                         <div class="label-text">Email notifications</div>
-                        <div class="label-help">Get notified when a supervisor approves an entry.</div>
+                        <div class="label-help">Get emailed about daily reminders and supervisor decisions.</div>
                     </div>
                     <label class="switch">
                         <input type="checkbox" name="email_notifications" class="settings-autosave" {% if settings_obj.email_notifications %}checked{% endif %}>
                         <span class="slider"></span>
                     </label>
                 </div>
-                <noscript><button type="submit" class="btn-stamp">Save settings</button></noscript>
+
+                <div class="toggle-row">
+                    <div>
+                        <div class="label-text">In-app reminders</div>
+                        <div class="label-help">Show daily, missing time-out, and pace reminders in the bell menu.</div>
+                    </div>
+                    <label class="switch">
+                        <input type="checkbox" name="in_app_reminders" class="settings-autosave" {% if settings_obj.in_app_reminders %}checked{% endif %}>
+                        <span class="slider"></span>
+                    </label>
+                </div>
+
+                <div class="settings-field-row">
+                    <div>
+                        <label for="id_reminder_time" class="label-text">Reminder time</label>
+                        <div class="label-help">Local time after which daily log reminders trigger.</div>
+                    </div>
+                    <input type="time" id="id_reminder_time" name="reminder_time" class="form-input settings-compact-input" value="{{ settings_obj.reminder_time|time:'H:i' }}">
+                </div>
+
+                <div class="settings-field-row">
+                    <div>
+                        <label for="id_default_break_minutes" class="label-text">Default break (minutes)</label>
+                        <div class="label-help">Prefills the break duration on new time log entries.</div>
+                    </div>
+                    <input type="number" id="id_default_break_minutes" name="default_break_minutes" min="0" max="240" class="form-input settings-compact-input" value="{{ settings_obj.default_break_minutes }}">
+                </div>
+
+                <div class="settings-field-row">
+                    <div>
+                        <label for="id_time_format" class="label-text">Time display format</label>
+                        <div class="label-help">Choose 12-hour (AM/PM) or 24-hour clock across logs.</div>
+                    </div>
+                    <select id="id_time_format" name="time_format" class="form-input settings-compact-input">
+                        <option value="12h" {% if settings_obj.time_format == '12h' %}selected{% endif %}>12-hour</option>
+                        <option value="24h" {% if settings_obj.time_format == '24h' %}selected{% endif %}>24-hour</option>
+                    </select>
+                </div>
+
+                <button type="submit" class="btn-stamp">Save preferences</button>
             </form>
 
-            <div style="margin-top: 2rem; padding-top: 1.5rem; border-top: 1px dashed var(--rule,#d8cfbe);">
-                <div class="label-text" style="font-weight: 600; margin-bottom: 0.35rem;">Account Security</div>
-                <div class="label-help" style="margin-bottom: 1rem; color: var(--ink-light,#5c6b73); font-size: 0.85rem;">Manage your login credentials.</div>
-                <a href="{% url 'login:password_change' %}" class="btn-stamp-sm" style="display:inline-block; text-decoration:none;">Change password</a>
+            <div class="settings-section-divider">
+                <div class="label-text section-heading">Account Security</div>
+                <div class="label-help section-help">Manage your login credentials.</div>
+                <a href="{% url 'login:password_change' %}" class="btn-stamp-sm security-link">Change password</a>
+            </div>
+
+            <div class="settings-section-divider danger-zone">
+                <div class="label-text section-heading danger-title">Danger Zone</div>
+                <div class="label-help section-help">Export your records or permanently delete your account.</div>
+
+                <div class="danger-export-row">
+                    <a href="{% url 'user_settings:export_data' %}" class="btn-ghost-sm">Download my data (JSON)</a>
+                </div>
+
+                <form method="post" action="{% url 'user_settings:delete_account' %}" class="delete-account-form">
+                    {% csrf_token %}
+                    <div class="field">
+                        <label for="id_delete_password">Current password</label>
+                        <input type="password" id="id_delete_password" name="password" class="form-input" required>
+                    </div>
+                    <div class="field">
+                        <label for="id_confirm_delete">Type DELETE to confirm</label>
+                        <input type="text" id="id_confirm_delete" name="confirm_delete" class="form-input" placeholder="DELETE" required>
+                    </div>
+                    <button type="submit" class="btn-danger-full">Delete my account</button>
+                </form>
             </div>
         </div>
     </div>

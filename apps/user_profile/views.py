@@ -5,6 +5,7 @@ from django.contrib.auth.decorators import login_required
 from django.http import FileResponse, Http404
 from django.shortcuts import render, redirect
 
+from apps.placement.services import get_active_placement
 from .forms import ProfileForm
 from .models import Profile
 
@@ -36,9 +37,11 @@ def profile_view(request):
     else:
         form = ProfileForm(instance=profile, user=request.user)
 
+    active_placement = get_active_placement(request.user)
     return render(request, 'profile/profile.html', {
         'profile': profile,
         'form': form,
+        'active_placement': active_placement,
         'active_tab': 'profile',
     })
 

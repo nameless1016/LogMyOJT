@@ -15,3 +15,7 @@
 | `profile` | `student_id` | `CharField (max_length=30, blank=True)` | Student ID number displayed on generated OJT PDF reports. |
 | `profile` | `course` | `CharField (max_length=100, blank=True)` | Degree/course displayed on generated OJT PDF reports. |
 | `profile` | `school` | `CharField (max_length=150, blank=True)` | School/university name displayed on generated OJT PDF reports. |
+| `user_settings` | `reminder_time` | `TimeField (default=17:00)` | Local time cutoff after which daily reminders trigger. |
+| `user_settings` | `in_app_reminders` | `BooleanField (default=True)` | Controls whether daily/pace in-app reminders are generated. |
+| `user_settings` | `default_break_minutes` | `PositiveSmallIntegerField (default=0)` | Default unpaid break minutes prefilled on new time log forms. |
+| `user_settings` | `time_format` | `CharField (max_length=3, default='12h')` | Preferred time display format (`12h` or `24h`). |

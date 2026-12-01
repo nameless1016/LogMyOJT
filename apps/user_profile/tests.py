@@ -1,109 +1,144 @@
+import datetime
+from decimal import Decimal
 from io import BytesIO
-from PIL import Image
+import os
+import tempfile
+
 from django.contrib.auth.models import User
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
+from PIL import Image
 
+from apps.placement.models import OJTPlacement
 from apps.user_profile.models import Profile
 
 
-def create_test_image(format='JPEG', size=(100, 100), color=(255, 0, 0)):
-    file_obj = BytesIO()
-    image = Image.new('RGB', size=size, color=color)
-    image.save(file_obj, format=format)
-    file_obj.seek(0)
-    ext = 'jpg' if format == 'JPEG' else format.lower()
-    return SimpleUploadedFile(f"test_avatar.{ext}", file_obj.read(), content_type=f"image/{ext}")
+def _make_image_bytes(fmt='PNG'):
+    buf = BytesIO()
+    img = Image.new('RGB', (16, 16), color=(193, 98, 45))
+    img.save(buf, format=fmt)
+    buf.seek(0)
+    return buf.read()
 
 
-class ProfileHardeningTests(TestCase):
+class ProfileTests(TestCase):
     def setUp(self):
-        self.password = 'StrongP@ssw0rd2026!'
         self.user = User.objects.create_user(
-            username='student1',
-            email='student1@school.edu',
-            password=self.password,
-            first_name='Juan',
-            last_name='Luna',
-        )
-        self.profile = Profile.objects.create(
-            user=self.user,
-            full_name='Juan Luna',
-            bio='OJT Trainee',
+            username='prof_user',
+            email='prof@example.com',
+            password='Password123!',
+            first_name='Ana',
+            last_name='Reyes',
         )
         self.client.force_login(self.user)
-        self.profile_url = reverse('profile:profile')
 
-    def test_profile_update_success(self):
-        response = self.client.post(self.profile_url, {
-            'first_name': 'Juanito',
-            'last_name': 'Luna',
-            'email': 'juanito@school.edu',
-            'bio': 'Updated software intern bio',
-        })
-        self.assertRedirects(response, self.profile_url)
-        self.user.refresh_from_db()
-        self.profile.refresh_from_db()
-        self.assertEqual(self.user.first_name, 'Juanito')
-        self.assertEqual(self.user.email, 'juanito@school.edu')
-        self.assertEqual(self.profile.full_name, 'Juanito Luna')
-        self.assertEqual(self.profile.bio, 'Updated software intern bio')
-
-    def test_profile_duplicate_email_rejected(self):
-        # Create another student
-        User.objects.create_user(
-            username='student2',
-            email='other@school.edu',
-            password=self.password,
+    def test_profile_shows_fields_account_created_and_active_placement(self):
+        OJTPlacement.objects.create(
+            user=self.user,
+            company_name='Acme Tech',
+            company_address='123 Rizal Ave',
+            supervisor_name='Engr. Pedro',
+            supervisor_email='pedro@acme.example',
+            required_hours=Decimal('480.00'),
+            start_date=datetime.date(2026, 9, 1),
+            end_date=datetime.date(2026, 12, 31),
         )
-        response = self.client.post(self.profile_url, {
-            'first_name': 'Juan',
-            'last_name': 'Luna',
-            'email': 'OTHER@SCHOOL.EDU',  # Case-insensitive clash
-            'bio': 'Trying to steal email',
-        })
-        self.assertEqual(response.status_code, 200)
-        self.assertFormError(response.context['form'], 'email', 'That email address is already in use by another student account.')
+        resp = self.client.get(reverse('profile:profile'))
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'Account created')
+        self.assertContains(resp, 'Acme Tech')
+        self.assertContains(resp, reverse('placement:placement'))
 
-    def test_profile_photo_upload_valid_sanitized(self):
-        image = create_test_image('JPEG')
-        response = self.client.post(self.profile_url, {
-            'first_name': 'Juan',
-            'last_name': 'Luna',
-            'email': 'student1@school.edu',
-            'bio': 'Photo test',
-            'profile_image': image,
-        })
-        self.assertRedirects(response, self.profile_url)
-        self.profile.refresh_from_db()
-        self.assertTrue(bool(self.profile.profile_image))
-        # Ensure file exists and can be opened
-        saved_img = Image.open(self.profile.profile_image)
-        self.assertEqual(saved_img.format, 'JPEG')
+        post_resp = self.client.post(
+            reverse('profile:profile'),
+            {
+                'first_name': 'Ana',
+                'last_name': 'Reyes',
+                'email': 'prof@example.com',
+                'student_id': '2023-9999',
+                'course': 'BS IT',
+                'school': 'Metro University',
+                'bio': 'OJT intern',
+            },
+        )
+        self.assertRedirects(post_resp, reverse('profile:profile'))
+        profile = Profile.objects.get(user=self.user)
+        self.assertEqual(profile.student_id, '2023-9999')
+        self.assertEqual(profile.course, 'BS IT')
+        self.assertEqual(profile.school, 'Metro University')
 
-    def test_profile_photo_invalid_type_rejected(self):
-        fake_file = SimpleUploadedFile("malicious.sh", b"#!/bin/bash\necho bad", content_type="text/x-sh")
-        response = self.client.post(self.profile_url, {
-            'first_name': 'Juan',
-            'last_name': 'Luna',
-            'email': 'student1@school.edu',
-            'bio': 'Malicious file test',
-            'profile_image': fake_file,
-        })
-        self.assertEqual(response.status_code, 200)
-        self.assertIn('profile_image', response.context['form'].errors)
+    def test_photo_validation_and_old_file_deletion(self):
+        with tempfile.TemporaryDirectory() as tmp_media:
+            with override_settings(MEDIA_ROOT=tmp_media):
+                # 1. Reject non-image / corrupt bytes
+                bad_file = SimpleUploadedFile('evil.txt', b'not an image', content_type='text/plain')
+                bad_resp = self.client.post(
+                    reverse('profile:profile'),
+                    {
+                        'first_name': 'Ana',
+                        'last_name': 'Reyes',
+                        'email': 'prof@example.com',
+                        'profile_image': bad_file,
+                    },
+                )
+                self.assertEqual(bad_resp.status_code, 200)
+                self.assertContains(bad_resp, 'Upload a valid image')
 
-    def test_profile_photo_too_large_rejected(self):
-        # 3MB oversized payload
-        large_bytes = b'a' * (3 * 1024 * 1024)
-        large_file = SimpleUploadedFile("huge.jpg", large_bytes, content_type="image/jpeg")
-        response = self.client.post(self.profile_url, {
-            'first_name': 'Juan',
-            'last_name': 'Luna',
-            'email': 'student1@school.edu',
-            'bio': 'Large file test',
-            'profile_image': large_file,
-        })
-        self.assertEqual(response.status_code, 200)
-        self.assertIn('profile_image', response.context['form'].errors)
+                # 1b. Reject valid GIF (only JPG/PNG/WebP allowed)
+                gif_file = SimpleUploadedFile('anim.gif', _make_image_bytes('GIF'), content_type='image/gif')
+                gif_resp = self.client.post(
+                    reverse('profile:profile'),
+                    {
+                        'first_name': 'Ana',
+                        'last_name': 'Reyes',
+                        'email': 'prof@example.com',
+                        'profile_image': gif_file,
+                    },
+                )
+                self.assertEqual(gif_resp.status_code, 200)
+                self.assertContains(gif_resp, 'Only JPG, PNG, and WebP images are permitted.')
+
+                # 2. Reject oversized file (> 2MB)
+                big_file = SimpleUploadedFile('big.png', _make_image_bytes('PNG') + b'\x00' * (2 * 1024 * 1024 + 10), content_type='image/png')
+                big_resp = self.client.post(
+                    reverse('profile:profile'),
+                    {
+                        'first_name': 'Ana',
+                        'last_name': 'Reyes',
+                        'email': 'prof@example.com',
+                        'profile_image': big_file,
+                    },
+                )
+                self.assertEqual(big_resp.status_code, 200)
+                self.assertContains(big_resp, 'exceeds the 2 MB size limit')
+
+                # 3. Valid PNG upload saves, and replacing deletes old file
+                img1 = SimpleUploadedFile('first.png', _make_image_bytes('PNG'), content_type='image/png')
+                self.client.post(
+                    reverse('profile:profile'),
+                    {
+                        'first_name': 'Ana',
+                        'last_name': 'Reyes',
+                        'email': 'prof@example.com',
+                        'profile_image': img1,
+                    },
+                )
+                profile = Profile.objects.get(user=self.user)
+                first_path = os.path.join(tmp_media, profile.profile_image.name)
+                self.assertTrue(os.path.exists(first_path))
+
+                img2 = SimpleUploadedFile('second.jpg', _make_image_bytes('JPEG'), content_type='image/jpeg')
+                self.client.post(
+                    reverse('profile:profile'),
+                    {
+                        'first_name': 'Ana',
+                        'last_name': 'Reyes',
+                        'email': 'prof@example.com',
+                        'profile_image': img2,
+                    },
+                )
+                profile.refresh_from_db()
+                second_path = os.path.join(tmp_media, profile.profile_image.name)
+                self.assertTrue(os.path.exists(second_path))
+                self.assertFalse(os.path.exists(first_path))

@@ -1,5 +1,5 @@
 {% extends 'shared/base_app.html' %}
-{% load static %}
+{% load static time_format %}
 
 {% block title %}Time Log History (SQL JOIN) · LogMyOJT{% endblock %}
 
@@ -89,10 +89,10 @@
                             <td class="col-date" data-label="Date">{{ log.log_date|date:"Y-m-d" }}</td>
                             <td data-label="Company">{{ log.placement.company_name }}</td>
                             <td data-label="Supervisor">{{ log.placement.supervisor_name }}</td>
-                            <td data-label="Time In">{{ log.time_in|time:"h:i A" }}</td>
+                            <td data-label="Time In">{{ log.time_in|format_user_time:user_time_format }}</td>
                             <td data-label="Time Out">
                                 {% if log.time_out %}
-                                    {{ log.time_out|time:"h:i A" }}
+                                    {{ log.time_out|format_user_time:user_time_format }}
                                 {% else %}
                                     <span class="badge-open">Open</span>
                                 {% endif %}

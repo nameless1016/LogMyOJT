@@ -1,5 +1,5 @@
 {% extends 'shared/base_app.html' %}
-{% load static %}
+{% load static time_format %}
 
 {% block title %}Home · LogMyOJT{% endblock %}
 
@@ -148,8 +148,8 @@
                             <div class="row-meta">
                                 <span class="day-badge">{{ log.log_date|date:"M d" }}</span>
                                 <span class="time-range">
-                                    {{ log.time_in|time:"h:i A" }} →
-                                    {% if log.time_out %}{{ log.time_out|time:"h:i A" }}{% else %}Open{% endif %}
+                                    {{ log.time_in|format_user_time:user_time_format }} →
+                                    {% if log.time_out %}{{ log.time_out|format_user_time:user_time_format }}{% else %}Open{% endif %}
                                 </span>
                             </div>
                             <div class="row-hours">{{ log.hours_computed }} hrs</div>
@@ -185,7 +185,7 @@
                             </div>
                             <div class="field">
                                 <label for="id_break_minutes">Break (minutes)</label>
-                                <input type="number" id="id_break_minutes" name="break_minutes" class="form-input" value="0" min="0" max="240">
+                                <input type="number" id="id_break_minutes" name="break_minutes" class="form-input" value="{{ user_default_break|default:0 }}" min="0" max="240">
                             </div>
                             <div class="field">
                                 <label for="id_time_in">Time In</label>
