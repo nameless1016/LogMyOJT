@@ -416,6 +416,15 @@
 }
 
 @media (max-width: 640px) {
+  .school-body {
+    padding: 1.25rem 0.9rem;
+  }
+
+  .invite-hero-input {
+    width: 100%;
+    font-size: 1.2rem;
+  }
+
   .school-stats-grid {
     grid-template-columns: repeat(2, 1fr);
   }

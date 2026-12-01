@@ -39,4 +39,15 @@ document.addEventListener('DOMContentLoaded', function () {
       }
     });
   });
+
+  // Confirm before deactivating an active section
+  document.querySelectorAll('.confirm-toggle-form').forEach(function (form) {
+    form.addEventListener('submit', function (e) {
+      if (form.dataset.active === '1') {
+        if (!window.confirm('Deactivate this section? Students will no longer be able to join with its code.')) {
+          e.preventDefault();
+        }
+      }
+    });
+  });
 });

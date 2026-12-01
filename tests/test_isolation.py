@@ -8,7 +8,9 @@ from django.urls import reverse
 from apps.placement.models import OJTPlacement
 from apps.reminders.models import Reminder
 from apps.reports.models import Report
+from apps.school_admin.models import Section
 from apps.time_log.models import TimeLog
+from apps.user_profile.models import Profile
 
 
 class CrossUserIsolationTests(TestCase):
@@ -73,3 +75,45 @@ class CrossUserIsolationTests(TestCase):
         for url in post_urls:
             with self.subTest(method='POST', url=url):
                 self.assertEqual(self.client.post(url).status_code, 404)
+
+    def test_school_admin_urls_return_404_for_students_and_foreign_coordinators(self):
+        coord_a = User.objects.create_user(username='iso_coord_a', password='Password123!')
+        Profile.objects.create(user=coord_a, role='coordinator')
+        coord_b = User.objects.create_user(username='iso_coord_b', password='Password123!')
+        Profile.objects.create(user=coord_b, role='coordinator')
+
+        sec_a = Section.objects.create(name='Sec A', term='OJT 2026', coordinator=coord_a)
+        profile_a = Profile.objects.create(
+            user=self.user_a, role='student', section=sec_a, share_with_school=True,
+        )
+
+        # Student gets 404 on every school_admin coordinator URL
+        self.client.force_login(self.user_b)
+        student_get_urls = [
+            reverse('school_admin:dashboard'),
+            reverse('school_admin:students'),
+            reverse('school_admin:students_export'),
+            reverse('school_admin:sections'),
+            reverse('school_admin:section_detail', args=[sec_a.pk]),
+            reverse('school_admin:student_detail', args=[profile_a.pk]),
+        ]
+        for url in student_get_urls:
+            with self.subTest(role='student', method='GET', url=url):
+                self.assertEqual(self.client.get(url).status_code, 404)
+
+        student_post_urls = [
+            reverse('school_admin:section_regenerate', args=[sec_a.pk]),
+            reverse('school_admin:section_toggle', args=[sec_a.pk]),
+            reverse('school_admin:student_report', args=[profile_a.pk]),
+        ]
+        for url in student_post_urls:
+            with self.subTest(role='student', method='POST', url=url):
+                self.assertEqual(self.client.post(url).status_code, 404)
+
+        # Foreign coordinator gets 404 on coord_a's section and student
+        self.client.force_login(coord_b)
+        self.assertEqual(self.client.get(reverse('school_admin:section_detail', args=[sec_a.pk])).status_code, 404)
+        self.assertEqual(self.client.post(reverse('school_admin:section_regenerate', args=[sec_a.pk])).status_code, 404)
+        self.assertEqual(self.client.post(reverse('school_admin:section_toggle', args=[sec_a.pk])).status_code, 404)
+        self.assertEqual(self.client.get(reverse('school_admin:student_detail', args=[profile_a.pk])).status_code, 404)
+        self.assertEqual(self.client.post(reverse('school_admin:student_report', args=[profile_a.pk])).status_code, 404)

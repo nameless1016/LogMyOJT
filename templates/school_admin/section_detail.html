@@ -1,6 +1,6 @@
 {% extends 'school_admin/base_school.html' %}
 
-{% block title %}{{ section.name }} · Sections · LogMyOJT{% endblock %}
+{% block title %}{{ section.name }} · LogMyOJT School{% endblock %}
 
 {% block school_content %}
 <div class="school-body">
@@ -36,7 +36,7 @@
                     <button type="submit" class="btn-ghost-sm">Regenerate code</button>
                 </form>
 
-                <form method="post" action="{% url 'school_admin:section_toggle' section.pk %}" class="inline-form">
+                <form method="post" action="{% url 'school_admin:section_toggle' section.pk %}" class="inline-form confirm-toggle-form" data-active="{% if section.is_active %}1{% else %}0{% endif %}" data-no-submit-guard="1">
                     {% csrf_token %}
                     <button type="submit" class="btn-ghost-sm">
                         {% if section.is_active %}Deactivate section{% else %}Activate section{% endif %}

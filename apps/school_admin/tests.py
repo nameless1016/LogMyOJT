@@ -718,7 +718,7 @@ class CoordinatorStudentDetailAndAuditTests(TestCase):
         first = self.client.get(url)
         self.assertEqual(first.status_code, 200)
 
-        with self.assertNumQueries(15):
+        with self.assertNumQueries(13):
             r1 = self.client.get(url)
             self.assertEqual(r1.status_code, 200)
 
@@ -733,10 +733,35 @@ class CoordinatorStudentDetailAndAuditTests(TestCase):
                 status='approved',
             )
 
-        with self.assertNumQueries(15):
+        with self.assertNumQueries(13):
             r2 = self.client.get(url)
             self.assertEqual(r2.status_code, 200)
             self.assertEqual(len(r2.context['page_obj'].object_list), 20)
+
+    def test_seed_demo_school_command_debug_guard_and_outputs(self):
+        from io import StringIO
+        from django.core.management import call_command, CommandError
+        from django.test import override_settings
+        from apps.school_admin.selectors import overview_stats
+
+        with override_settings(DEBUG=False):
+            with self.assertRaises(CommandError):
+                call_command('seed_demo_school')
+
+        out = StringIO()
+        with override_settings(DEBUG=True):
+            call_command('seed_demo_school', stdout=out)
+        self.assertIn("coordinator='coordinator'", out.getvalue())
+
+        coord_user = User.objects.get(username='coordinator')
+        self.assertTrue(is_coordinator(coord_user))
+        stats = overview_stats(coord_user, today=self.today)
+        self.assertEqual(stats['total_students'], 6)
+        self.assertEqual(stats['completed'], 1)
+        self.assertEqual(stats['on_track'], 2)
+        self.assertEqual(stats['behind'], 2)
+        self.assertEqual(stats['inactive_7_days'], 2)
+
 
 
 

@@ -23,9 +23,9 @@ A digital OJT / internship logbook built with Django 6.1, PostgreSQL (Supabase) 
 ---
 
 ## Roles
-- **Student:** Authenticated user managing their own placement, time logs, verification requests, summaries, PDF reports, profile, and settings (all queries owner-scoped; cross-user access returns `404`).
+- **Student:** Authenticated user managing their own placement, time logs, verification requests, summaries, PDF reports, profile, and settings (all queries owner-scoped; cross-user access returns `404`). Students can optionally join a coordinator's `Section` with an invite code and explicit consent, toggle sharing on/off, leave at any time, and inspect `"Recent views by your coordinator"` in `/settings/`.
 - **Supervisor:** Unauthenticated company mentor reviewing individual `/verify/<token>/` links or using the passwordless `/supervisor/` portal via signed email link.
-- **School Admin / Coordinator:** Receives exported PDF reports signed by the student's supervisor; optional Django `/admin/` access for superusers.
+- **School Admin / Coordinator:** Promoted via `python manage.py make_coordinator <username>` (never via public registration). Views consenting students in their own sections at `/school/`, monitors pace/inactivity, exports formula-safe CSV rosters, and downloads approved-only, note-free coordinator PDFs (every view/download/export is recorded in `AuditLog`). See [`docs/SCHOOL_ADMIN.md`](docs/SCHOOL_ADMIN.md).
 
 ---
 
