@@ -121,3 +121,43 @@ class DashboardTotalsAndPaceTests(TestCase):
         resp3 = self.client.get(reverse('home:home'))
         self.assertEqual(resp3.context['pace']['status'], 'completed')
         self.assertContains(resp3, 'pace-completed')
+
+
+class WholeAppPolishTests(TestCase):
+    def test_error_templates_render_without_authenticated_user(self):
+        from django.template.loader import render_to_string
+
+        for template_name, expected_text in [
+            ('400.html', 'Bad request'),
+            ('403.html', 'Access denied'),
+            ('404.html', 'Page not found'),
+            ('500.html', 'Something went wrong'),
+        ]:
+            with self.subTest(template=template_name):
+                rendered = render_to_string(template_name)
+                self.assertIn(expected_text, rendered)
+                self.assertIn('· LogMyOJT', rendered)
+                self.assertIn('favicon.svg', rendered)
+
+    def test_auth_and_app_pages_include_accessibility_and_assets(self):
+        for url_name in ('login:login', 'register:register'):
+            resp = self.client.get(reverse(url_name))
+            self.assertEqual(resp.status_code, 200)
+            self.assertContains(resp, 'skip-link')
+            self.assertContains(resp, 'id="main-content"')
+            self.assertContains(resp, 'theme.js')
+            self.assertContains(resp, 'forms.js')
+            self.assertContains(resp, 'btn-toggle-password')
+            self.assertContains(resp, 'favicon.svg')
+            self.assertContains(resp, '· LogMyOJT')
+
+        user = User.objects.create_user(username='polish_u', password='Password123!')
+        self.client.force_login(user)
+        for url_name in ('home:home', 'time_log:history', 'summary:index', 'reports:index', 'reminders:list', 'profile:profile', 'user_settings:settings'):
+            with self.subTest(url_name=url_name):
+                resp = self.client.get(reverse(url_name))
+                self.assertEqual(resp.status_code, 200)
+                self.assertContains(resp, 'skip-link')
+                self.assertContains(resp, '<main id="main-content"')
+                self.assertContains(resp, 'aria-current="page"' if url_name in ('home:home', 'time_log:history', 'summary:index', 'reports:index') else 'LOG·MY·OJT')
+

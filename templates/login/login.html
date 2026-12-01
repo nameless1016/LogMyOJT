@@ -56,7 +56,10 @@
                         <label for="id_password">Password</label>
                         <a href="{% url 'login:password_reset' %}" style="font-size:0.8rem; color:var(--ink-light,#5c6b73); text-decoration:none;">Forgot password?</a>
                     </div>
-                    <input type="password" id="id_password" name="password" class="form-input" placeholder="Your password" required autocomplete="current-password">
+                    <div class="password-input-wrap">
+                        <input type="password" id="id_password" name="password" class="form-input" placeholder="Your password" required autocomplete="current-password">
+                        <button type="button" class="btn-toggle-password" data-target="id_password" aria-label="Show password" aria-pressed="false">Show</button>
+                    </div>
                 </div>
                 <button type="submit" class="btn-stamp">Sign in</button>
             </form>

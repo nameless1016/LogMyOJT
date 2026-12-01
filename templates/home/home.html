@@ -153,7 +153,10 @@
                                 </span>
                             </div>
                             <div class="row-hours">{{ log.hours_computed }} hrs</div>
-                            <span class="status ok">{{ log.status }}</span>
+                            <span class="status ok">
+                                <span aria-hidden="true">{% if log.status == 'approved' %}✓{% elif log.status == 'rejected' %}✕{% else %}◷{% endif %}</span>
+                                {{ log.status }}
+                            </span>
                         </div>
                         {% if log.activity_note %}
                         <div class="log-activity-preview">{{ log.activity_note.description|truncatechars:70 }}</div>

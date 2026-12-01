@@ -14,14 +14,16 @@
   --card-border: #e4dcc8;
   --input-bg: #ffffff;
   --stamp: #c1622d;
+  --stamp-text: #9e4618;
   --stamp-dark: #a44f22;
-  --approved: #4f7942;
+  --approved: #3d6431;
   --error: #b3392c;
   --text: #2b2b28;
-  --text-mute: #6b6559;
+  --text-mute: #595449;
   --shadow-soft: 0 1px 2px rgba(27, 42, 65, 0.06), 0 4px 16px rgba(27, 42, 65, 0.05);
 }
 
+html.dark-mode body,
 body.dark-mode {
   --ink: #f0f4f8;
   --ink-soft: #bac7d5;
@@ -31,11 +33,12 @@ body.dark-mode {
   --card-border: #23344b;
   --input-bg: #111a26;
   --stamp: #d97736;
+  --stamp-text: #f09a5e;
   --stamp-dark: #b85e25;
   --approved: #5ea853;
   --error: #df5244;
   --text: #e2e8f0;
-  --text-mute: #8e9cae;
+  --text-mute: #9fb0c4;
   --shadow-soft: 0 2px 4px rgba(0, 0, 0, 0.3), 0 6px 20px rgba(0, 0, 0, 0.4);
   background: #090e15;
 }
@@ -393,4 +396,70 @@ input[type="password"]::-ms-clear {
   font-weight: 600;
   line-height: 17px;
   text-align: center;
+}
+
+/* Accessibility: Skip Link, Focus Outlines, Password Toggle & Reduced Motion */
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 1000;
+  background: var(--ink);
+  color: #ffffff;
+  padding: 0.65rem 1rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-decoration: none;
+  border-radius: 0 0 6px 0;
+}
+
+.skip-link:focus {
+  left: 0;
+}
+
+:focus-visible {
+  outline: 2px solid var(--stamp);
+  outline-offset: 2px;
+}
+
+.password-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.password-input-wrap .form-input {
+  padding-right: 4.25rem;
+}
+
+.btn-toggle-password {
+  position: absolute;
+  right: 0.4rem;
+  min-height: 34px;
+  padding: 0.25rem 0.55rem;
+  border: 1px solid var(--card-border, var(--parchment-line));
+  border-radius: 4px;
+  background: var(--parchment);
+  color: var(--text);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+
+@media (max-width: 640px) {
+  .btn-stamp,
+  .btn-ghost-sm,
+  .nav-bell-link,
+  .user-chip-btn {
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

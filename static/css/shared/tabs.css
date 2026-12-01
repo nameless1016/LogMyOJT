@@ -27,6 +27,7 @@
 .app-tab {
   display: inline-flex;
   align-items: center;
+  min-height: 44px;
   padding: 0.75rem 0.9rem;
   font-family: 'IBM Plex Mono', monospace;
   font-size: 0.82rem;
@@ -43,6 +44,7 @@
   background: rgba(27, 42, 65, 0.04);
 }
 
+html.dark-mode .app-tab:hover,
 body.dark-mode .app-tab:hover {
   color: var(--ink);
   background: rgba(240, 244, 248, 0.06);
@@ -50,9 +52,9 @@ body.dark-mode .app-tab:hover {
 
 .app-tab[aria-current="page"],
 .app-tab.is-active {
-  color: var(--stamp);
+  color: var(--stamp-text, var(--stamp));
   font-weight: 600;
-  border-bottom-color: var(--stamp);
+  border-bottom-color: var(--stamp-text, var(--stamp));
 }
 
 .app-tab:focus-visible {

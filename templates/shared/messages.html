@@ -1,8 +1,8 @@
 {% load static %}
 {% if messages %}
-<div class="messages-container" role="region" aria-label="Notifications">
+<div class="messages-container" role="region" aria-label="Notifications" aria-live="polite">
   {% for message in messages %}
-    <div class="alert alert-{{ message.tags|default:'info' }}">
+    <div class="alert alert-{{ message.tags|default:'info' }}"{% if 'error' in message.tags %} role="alert"{% else %} role="status"{% endif %}>
       <span class="alert-text">{{ message }}</span>
       <button type="button" class="alert-close" aria-label="Dismiss alert">&times;</button>
     </div>

@@ -20,7 +20,11 @@ document.addEventListener('DOMContentLoaded', function () {
       const prevChecked = !nextChecked;
 
       if (toggle.name === 'dark_mode') {
+        document.documentElement.classList.toggle('dark-mode', nextChecked);
         document.body.classList.toggle('dark-mode', nextChecked);
+        try {
+          localStorage.setItem('logmyojt_dark_mode', nextChecked ? '1' : '0');
+        } catch (e) {}
       }
 
       const formData = new FormData(form);
@@ -50,7 +54,11 @@ document.addEventListener('DOMContentLoaded', function () {
         .catch(function (err) {
           toggle.checked = prevChecked;
           if (toggle.name === 'dark_mode') {
+            document.documentElement.classList.toggle('dark-mode', prevChecked);
             document.body.classList.toggle('dark-mode', prevChecked);
+            try {
+              localStorage.setItem('logmyojt_dark_mode', prevChecked ? '1' : '0');
+            } catch (e) {}
           }
           showErrorToast(err.message || 'Could not save setting. Reverted.');
         });

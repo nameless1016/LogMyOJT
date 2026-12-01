@@ -99,7 +99,10 @@
                             </td>
                             <td class="col-hours" data-label="Hours">{{ log.hours_computed }} h</td>
                             <td data-label="Status">
-                                <span class="badge-status-pill {{ log.status }}">{{ log.status }}</span>
+                                <span class="badge-status-pill {{ log.status }}">
+                                    <span aria-hidden="true">{% if log.status == 'approved' %}✓{% elif log.status == 'rejected' %}✕{% else %}◷{% endif %}</span>
+                                    {{ log.status }}
+                                </span>
                             </td>
                             <td class="note-cell" data-label="Activity Note">
                                 {% if log.activity_note %}

@@ -1,0 +1,15 @@
+{% extends 'shared/base_auth.html' %}
+{% load static %}
+
+{% block title %}Access Denied · LogMyOJT{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/login/login.css' %}">
+{% endblock %}
+
+{% block auth_card %}
+    <p class="eyebrow">Error 403</p>
+    <h2>Access denied</h2>
+    <p class="sub">You don't have permission to view this page.</p>
+    <a href="{% url 'home:home' %}" class="btn-stamp">Return to Dashboard</a>
+{% endblock %}

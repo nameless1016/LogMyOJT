@@ -10,7 +10,7 @@
 
 {% block content %}
 <div class="{% block page_wrapper_class %}dashboard{% endblock %}">
-    <div class="top-bar">
+    <header class="top-bar">
         <a href="{% url 'home:home' %}" class="brand-mark">LOG·MY·OJT</a>
         <div class="top-bar-nav">
             <span class="term-tag">OJT TERM 2026</span>
@@ -30,21 +30,21 @@
                         {% endif %}
                     </span>
                     <span>{{ request.user.first_name|default:request.user.username }}</span>
-                    <span class="chip-caret">▾</span>
+                    <span class="chip-caret" aria-hidden="true">▾</span>
                 </button>
                 <div class="nav-dropdown" id="nav-dropdown">
                     <a href="{% url 'placement:placement' %}" class="{% if active_tab == 'placement' %}active{% endif %}">Placement</a>
                     <a href="{% url 'profile:profile' %}" class="{% if active_tab == 'profile' %}active{% endif %}">Profile</a>
                     <a href="{% url 'user_settings:settings' %}" class="{% if active_tab == 'settings' %}active{% endif %}">Settings</a>
                     <div class="dropdown-divider"></div>
-                    <form method="post" action="{% url 'login:logout' %}" class="nav-logout-form">
+                    <form method="post" action="{% url 'login:logout' %}" class="nav-logout-form" data-no-submit-guard="1">
                         {% csrf_token %}
                         <button type="submit">Log out</button>
                     </form>
                 </div>
             </div>
         </div>
-    </div>
+    </header>
 
     <nav class="app-tabs" aria-label="Primary navigation">
         <div class="app-tabs-inner">
@@ -56,7 +56,9 @@
         </div>
     </nav>
 
-    {% block app_content %}{% endblock %}
+    <main id="main-content" tabindex="-1">
+        {% block app_content %}{% endblock %}
+    </main>
 </div>
 {% endblock %}
 

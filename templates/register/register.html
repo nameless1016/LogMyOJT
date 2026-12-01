@@ -84,7 +84,10 @@
                 </div>
                 <div class="field">
                     <label for="id_password">Password</label>
-                    <input type="password" id="id_password" name="password" class="form-input{% if form.password.errors %} input-error{% endif %}" placeholder="Create a password" required autocomplete="new-password">
+                    <div class="password-input-wrap">
+                        <input type="password" id="id_password" name="password" class="form-input{% if form.password.errors %} input-error{% endif %}" placeholder="Create a password" required autocomplete="new-password">
+                        <button type="button" class="btn-toggle-password" data-target="id_password" aria-label="Show password" aria-pressed="false">Show</button>
+                    </div>
                     <div class="field-help">At least 8 characters.</div>
                     {% if form.password.errors %}
                         <div class="field-error">{{ form.password.errors.0 }}</div>
