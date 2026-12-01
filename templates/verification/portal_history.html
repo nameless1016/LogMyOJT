@@ -1,0 +1,60 @@
+{% extends 'verification/portal_base.html' %}
+
+{% block title %}Verification History · LogMyOJT{% endblock %}
+
+{% block portal_content %}
+<section class="portal-history-card">
+    <div class="portal-history-head">
+        <div>
+            <p class="verify-eyebrow">Last 60 Days</p>
+            <h1 class="verify-title">Decided Entries</h1>
+        </div>
+        <form method="get" class="portal-filter-form">
+            <label for="id_hist_student" class="portal-filter-label">Student</label>
+            <select id="id_hist_student" name="student" class="portal-filter-select">
+                <option value="">All students</option>
+                {% for s in student_options %}
+                    <option value="{{ s.id }}" {% if selected_student == s.id %}selected{% endif %}>{{ s.name }}</option>
+                {% endfor %}
+            </select>
+
+            <label for="id_hist_decision" class="portal-filter-label">Decision</label>
+            <select id="id_hist_decision" name="decision" class="portal-filter-select">
+                <option value="">All</option>
+                <option value="approved" {% if selected_decision == 'approved' %}selected{% endif %}>Approved</option>
+                <option value="rejected" {% if selected_decision == 'rejected' %}selected{% endif %}>Rejected</option>
+            </select>
+
+            <button type="submit" class="btn-portal-filter">Filter</button>
+        </form>
+    </div>
+
+    {% if entries %}
+        <div class="portal-history-list">
+            {% for v in entries %}
+                <div class="portal-history-row">
+                    <div class="portal-entry-top">
+                        <span class="portal-entry-date">{{ v.time_log.placement.user.get_full_name|default:v.time_log.placement.user.username }}</span>
+                        <span class="portal-entry-time">{{ v.time_log.log_date|date:"M d, Y" }} &middot; {{ v.time_log.hours_computed }} hrs</span>
+                        <span class="portal-decision-badge {{ v.decision }}">{{ v.decision }}</span>
+                    </div>
+                    <p class="portal-entry-note">
+                        {% if v.time_log.activity_note and v.time_log.activity_note.description %}
+                            {{ v.time_log.activity_note.description }}
+                        {% else %}
+                            <span class="portal-muted">No activity note</span>
+                        {% endif %}
+                    </p>
+                    {% if v.remarks %}
+                        <p class="portal-history-remarks">Remarks: {{ v.remarks }}</p>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="portal-empty-card">
+            <p class="portal-empty-title">No decided entries in the last 60 days.</p>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

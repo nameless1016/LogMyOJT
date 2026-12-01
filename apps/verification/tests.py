@@ -14,9 +14,12 @@ from apps.reminders.models import Reminder
 from apps.time_log.models import ActivityNote, SupervisorVerification, TimeLog
 from apps.verification.services import (
     DISCLAIMER_TEXT,
+    PORTAL_SESSION_KEY,
     InvalidVerificationError,
     VerificationError,
     cancel_request,
+    load_portal_token,
+    make_portal_token,
     process_decision,
     request_approval,
 )
@@ -305,3 +308,240 @@ class VerificationTests(TestCase):
         self.client.force_login(self.user)
         resp = self.client.post(reverse('verification:cancel', args=[self.other_log.pk]))
         self.assertEqual(resp.status_code, 404)
+
+
+class SupervisorPortalTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        mail.outbox = []
+        today = timezone.localdate()
+
+        self.student_a = User.objects.create_user(
+            username='intern_a',
+            password='Password123!',
+            first_name='Ana',
+            last_name='Santos',
+        )
+        self.student_b = User.objects.create_user(
+            username='intern_b',
+            password='Password123!',
+            first_name='Ben',
+            last_name='Reyes',
+        )
+        self.student_other = User.objects.create_user(
+            username='intern_c',
+            password='Password123!',
+            first_name='Carla',
+            last_name='Lim',
+        )
+
+        self.placement_a = OJTPlacement.objects.create(
+            user=self.student_a,
+            company_name='Acme Tech Inc.',
+            company_address='123 Rizal Ave',
+            supervisor_name='Engr. Pedro Penduko',
+            supervisor_email='pedro@acmetech.example',
+            required_hours=Decimal('480.00'),
+            start_date=today - timedelta(days=30),
+            end_date=today + timedelta(days=60),
+        )
+        # Same supervisor email with different casing
+        self.placement_b = OJTPlacement.objects.create(
+            user=self.student_b,
+            company_name='Acme Tech Inc.',
+            company_address='123 Rizal Ave',
+            supervisor_name='Engr. Pedro Penduko',
+            supervisor_email='PEDRO@AcmeTech.example',
+            required_hours=Decimal('480.00'),
+            start_date=today - timedelta(days=30),
+            end_date=today + timedelta(days=60),
+        )
+        # Different supervisor
+        self.placement_other = OJTPlacement.objects.create(
+            user=self.student_other,
+            company_name='Beta Corp',
+            company_address='456 Ayala Ave',
+            supervisor_name='Engr. Jose Rizal',
+            supervisor_email='jose@betacorp.example',
+            required_hours=Decimal('480.00'),
+            start_date=today - timedelta(days=30),
+            end_date=today + timedelta(days=60),
+        )
+
+        self.log_a1 = TimeLog.objects.create(
+            placement=self.placement_a,
+            log_date=today - timedelta(days=1),
+            time_in=datetime.time(8, 0),
+            time_out=datetime.time(17, 0),
+            break_minutes=60,
+            hours_computed=Decimal('8.00'),
+            status='pending',
+        )
+        self.log_b1 = TimeLog.objects.create(
+            placement=self.placement_b,
+            log_date=today - timedelta(days=1),
+            time_in=datetime.time(9, 0),
+            time_out=datetime.time(18, 0),
+            break_minutes=60,
+            hours_computed=Decimal('8.00'),
+            status='pending',
+        )
+        self.log_other = TimeLog.objects.create(
+            placement=self.placement_other,
+            log_date=today - timedelta(days=1),
+            time_in=datetime.time(8, 0),
+            time_out=datetime.time(16, 0),
+            break_minutes=60,
+            hours_computed=Decimal('7.00'),
+            status='pending',
+        )
+
+        self.v_a1 = request_approval(self.log_a1)
+        self.v_b1 = request_approval(self.log_b1)
+        self.v_other = request_approval(self.log_other)
+
+    def _access_portal(self, email='pedro@acmetech.example'):
+        token = make_portal_token(email)
+        return self.client.get(reverse('verification:portal_access', args=[token]))
+
+    def test_01_email_contains_portal_access_link(self):
+        self.assertIn('/supervisor/access/', mail.outbox[0].body)
+        self.assertIn('See all pending entries for you', mail.outbox[0].body)
+
+    def test_02_signed_token_valid_sets_session_and_redirects(self):
+        resp = self._access_portal('pedro@acmetech.example')
+        self.assertRedirects(resp, reverse('verification:portal'))
+        self.assertEqual(self.client.session.get(PORTAL_SESSION_KEY), 'pedro@acmetech.example')
+        self.assertEqual(self.client.session.get_expiry_age(), 12 * 3600)
+
+    def test_03_signed_token_expired_shows_invalid_page(self):
+        token = make_portal_token('pedro@acmetech.example')
+        self.assertIsNone(load_portal_token(token, max_age=-1))
+        from unittest.mock import patch
+        with patch('apps.verification.views.load_portal_token', return_value=None):
+            resp = self.client.get(reverse('verification:portal_access', args=[token]))
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'This link is not valid or has expired.')
+        self.assertIsNone(self.client.session.get(PORTAL_SESSION_KEY))
+
+    def test_04_signed_token_tampered_shows_invalid_page(self):
+        token = make_portal_token('pedro@acmetech.example') + 'tamper'
+        resp = self.client.get(reverse('verification:portal_access', args=[token]))
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'This link is not valid or has expired.')
+
+    def test_05_portal_without_session_is_blocked(self):
+        resp = self.client.get(reverse('verification:portal'))
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'This link is not valid or has expired.')
+        self.assertNotContains(resp, 'Ana Santos')
+
+    def test_06_portal_sets_cache_control_no_store(self):
+        self._access_portal()
+        resp = self.client.get(reverse('verification:portal'))
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn('no-store', resp.headers.get('Cache-Control', ''))
+
+    def test_07_case_insensitive_email_shows_both_students_only(self):
+        self._access_portal('pedro@acmetech.example')
+        resp = self.client.get(reverse('verification:portal'))
+        self.assertContains(resp, 'Ana Santos')
+        self.assertContains(resp, 'Ben Reyes')
+        self.assertNotContains(resp, 'Carla Lim')
+
+    def test_08_supervisor_a_cannot_decide_supervisor_b_entry_by_id(self):
+        self._access_portal('pedro@acmetech.example')
+        resp = self.client.post(
+            reverse('verification:portal_decide'),
+            {'action': 'approved', 'verification_ids': [self.v_other.pk]},
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.v_other.refresh_from_db()
+        self.log_other.refresh_from_db()
+        self.assertEqual(self.v_other.decision, 'pending')
+        self.assertEqual(self.log_other.status, 'pending')
+
+    def test_09_bulk_approve_updates_both_students_logs_and_creates_reminders(self):
+        self._access_portal('pedro@acmetech.example')
+        resp = self.client.post(
+            reverse('verification:portal_decide'),
+            {'action': 'approved', 'verification_ids': [self.v_a1.pk, self.v_b1.pk]},
+        )
+        self.assertRedirects(resp, reverse('verification:portal'))
+        self.log_a1.refresh_from_db()
+        self.log_b1.refresh_from_db()
+        self.assertEqual(self.log_a1.status, 'approved')
+        self.assertEqual(self.log_b1.status, 'approved')
+        self.assertTrue(Reminder.objects.filter(user=self.student_a).exists())
+        self.assertTrue(Reminder.objects.filter(user=self.student_b).exists())
+
+    def test_10_bulk_reject_requires_remarks(self):
+        self._access_portal('pedro@acmetech.example')
+        resp = self.client.post(
+            reverse('verification:portal_decide'),
+            {'action': 'rejected', 'verification_ids': [self.v_a1.pk], 'remarks': 'no'},
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'at least 5 characters')
+        self.log_a1.refresh_from_db()
+        self.assertEqual(self.log_a1.status, 'pending')
+
+    def test_11_bulk_reject_with_valid_remarks_updates_logs(self):
+        self._access_portal('pedro@acmetech.example')
+        resp = self.client.post(
+            reverse('verification:portal_decide'),
+            {
+                'action': 'rejected',
+                'verification_ids': [self.v_a1.pk, self.v_b1.pk],
+                'remarks': 'Please clarify afternoon tasks.',
+            },
+        )
+        self.assertRedirects(resp, reverse('verification:portal'))
+        self.log_a1.refresh_from_db()
+        self.log_b1.refresh_from_db()
+        self.assertEqual(self.log_a1.status, 'rejected')
+        self.assertEqual(self.log_b1.status, 'rejected')
+
+    def test_12_approve_all_student_button_approves_only_that_student(self):
+        self._access_portal('pedro@acmetech.example')
+        resp = self.client.post(
+            reverse('verification:portal_decide'),
+            {'action': 'approve_all_student', 'student_id': self.student_a.pk},
+        )
+        self.assertRedirects(resp, reverse('verification:portal'))
+        self.log_a1.refresh_from_db()
+        self.log_b1.refresh_from_db()
+        self.assertEqual(self.log_a1.status, 'approved')
+        self.assertEqual(self.log_b1.status, 'pending')
+
+    def test_13_history_shows_only_decided_entries_and_filters(self):
+        process_decision(self.v_a1.verification_code, 'approved')
+        self._access_portal('pedro@acmetech.example')
+
+        resp = self.client.get(reverse('verification:portal_history'))
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn('no-store', resp.headers.get('Cache-Control', ''))
+        self.assertContains(resp, 'Ana Santos')
+        self.assertNotContains(resp, 'Ben Reyes')
+
+        resp_rej = self.client.get(reverse('verification:portal_history') + '?decision=rejected')
+        self.assertEqual(len(resp_rej.context['entries']), 0)
+        self.assertContains(resp_rej, 'No decided entries in the last 60 days.')
+
+    def test_14_logout_clears_session_key(self):
+        self._access_portal('pedro@acmetech.example')
+        self.assertEqual(self.client.session.get(PORTAL_SESSION_KEY), 'pedro@acmetech.example')
+        resp = self.client.post(reverse('verification:portal_logout'))
+        self.assertEqual(resp.status_code, 200)
+        self.assertIsNone(self.client.session.get(PORTAL_SESSION_KEY))
+
+        after = self.client.get(reverse('verification:portal'))
+        self.assertContains(after, 'This link is not valid or has expired.')
+
+    def test_15_empty_state_shown_when_no_pending_entries(self):
+        process_decision(self.v_a1.verification_code, 'approved')
+        process_decision(self.v_b1.verification_code, 'approved')
+        self._access_portal('pedro@acmetech.example')
+        resp = self.client.get(reverse('verification:portal'))
+        self.assertContains(resp, 'Nothing waiting for you. Thank you!')
+

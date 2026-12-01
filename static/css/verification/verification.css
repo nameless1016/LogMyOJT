@@ -219,3 +219,466 @@
         grid-template-columns: 1fr;
     }
 }
+
+/* Passwordless Supervisor Portal */
+.portal-shell {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--parchment, #FAF6ED);
+    color: var(--ink, #1B2A41);
+}
+
+.portal-header {
+    background: var(--ink, #1B2A41);
+    color: #FAF6ED;
+    padding: 0.85rem 1rem;
+    border-bottom: 2px solid var(--stamp, #C1622D);
+}
+
+.portal-header-inner {
+    max-width: 920px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.portal-brand-group {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+}
+
+.portal-brand {
+    font-family: 'Fraunces', Georgia, serif;
+    font-weight: 700;
+    font-size: 1.05rem;
+    letter-spacing: 0.08em;
+}
+
+.portal-brand span {
+    color: var(--stamp, #C1622D);
+}
+
+.portal-role-badge {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 0.2rem 0.5rem;
+    border-radius: 4px;
+    background: rgba(250, 246, 237, 0.12);
+    color: #FAF6ED;
+}
+
+.portal-nav {
+    display: flex;
+    gap: 0.45rem;
+}
+
+.portal-nav-link {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.78rem;
+    color: rgba(250, 246, 237, 0.78);
+    text-decoration: none;
+    padding: 0.3rem 0.65rem;
+    border-radius: 6px;
+}
+
+.portal-nav-link.active,
+.portal-nav-link:hover {
+    background: rgba(250, 246, 237, 0.16);
+    color: #FFFFFF;
+}
+
+.portal-user-group {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    flex-wrap: wrap;
+}
+
+.portal-email {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.76rem;
+    color: rgba(250, 246, 237, 0.85);
+    word-break: break-all;
+}
+
+.portal-logout-form {
+    margin: 0;
+}
+
+.btn-portal-signout {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.75rem;
+    padding: 0.3rem 0.65rem;
+    border-radius: 6px;
+    border: 1px solid rgba(250, 246, 237, 0.35);
+    background: transparent;
+    color: #FAF6ED;
+    cursor: pointer;
+}
+
+.btn-portal-signout:hover {
+    border-color: #FFFFFF;
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.portal-main {
+    flex: 1 0 auto;
+    width: 100%;
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 1.25rem 1rem 6.5rem;
+    box-sizing: border-box;
+}
+
+.portal-alert {
+    padding: 0.75rem 1rem;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    margin-bottom: 1rem;
+    background: #ECFDF3;
+    color: #065F46;
+    border: 1px solid #A7F3D0;
+}
+
+.portal-alert.error {
+    background: #FEF2F2;
+    color: #991B1B;
+    border-color: #FECACA;
+}
+
+.portal-summary-strip {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+}
+
+.portal-stat-tile {
+    background: #FFFFFF;
+    border: 1px solid rgba(27, 42, 65, 0.12);
+    border-radius: 10px;
+    padding: 0.9rem 1rem;
+}
+
+.portal-stat-label {
+    display: block;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #5C6B7F;
+    margin-bottom: 0.25rem;
+}
+
+.portal-stat-value {
+    font-family: 'Fraunces', Georgia, serif;
+    font-size: 1.35rem;
+    color: var(--ink, #1B2A41);
+}
+
+.portal-student-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.portal-student-card,
+.portal-history-card,
+.portal-empty-card {
+    background: #FFFFFF;
+    border: 1px solid rgba(27, 42, 65, 0.14);
+    border-radius: 12px;
+    padding: 1.15rem;
+    box-shadow: 0 6px 20px rgba(27, 42, 65, 0.05);
+}
+
+.portal-student-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+}
+
+.portal-student-name {
+    font-family: 'Fraunces', Georgia, serif;
+    font-size: 1.2rem;
+    margin: 0;
+}
+
+.portal-student-meta {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.78rem;
+    color: #5C6B7F;
+    margin: 0.2rem 0 0;
+}
+
+.btn-approve-all {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 0.45rem 0.85rem;
+    border-radius: 6px;
+    border: 1px solid #1B6B46;
+    background: #ECFDF3;
+    color: #1B6B46;
+    cursor: pointer;
+}
+
+.btn-approve-all:hover {
+    background: #1B6B46;
+    color: #FFFFFF;
+}
+
+.portal-details-toggle {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.78rem;
+    color: var(--stamp, #C1622D);
+    cursor: pointer;
+    margin-bottom: 0.65rem;
+}
+
+.portal-week-block {
+    margin-top: 0.75rem;
+}
+
+.portal-week-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.74rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #5C6B7F;
+    margin: 0 0 0.45rem;
+}
+
+.portal-entries {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.portal-entry-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.7rem 0.85rem;
+    border: 1px solid rgba(27, 42, 65, 0.1);
+    border-radius: 8px;
+    background: rgba(250, 246, 237, 0.55);
+    cursor: pointer;
+}
+
+.portal-entry-checkbox {
+    margin-top: 0.2rem;
+    width: 1rem;
+    height: 1rem;
+    accent-color: var(--stamp, #C1622D);
+}
+
+.portal-entry-main {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.portal-entry-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.85rem;
+}
+
+.portal-entry-date {
+    font-weight: 600;
+    font-size: 0.92rem;
+}
+
+.portal-entry-time {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.78rem;
+    color: #5C6B7F;
+}
+
+.portal-entry-hours {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--ink, #1B2A41);
+    margin-left: auto;
+}
+
+.portal-entry-note {
+    margin: 0.35rem 0 0;
+    font-size: 0.88rem;
+    line-height: 1.45;
+    word-break: break-word;
+}
+
+.portal-muted {
+    color: #5C6B7F;
+    font-style: italic;
+}
+
+.portal-sticky-bar {
+    position: sticky;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    margin-top: 1.25rem;
+    background: #FFFFFF;
+    border: 1px solid rgba(27, 42, 65, 0.16);
+    border-radius: 12px;
+    padding: 0.85rem 1rem;
+    box-shadow: 0 -6px 24px rgba(27, 42, 65, 0.1);
+    z-index: 20;
+}
+
+.portal-sticky-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0.75rem;
+}
+
+.portal-remarks-wrap {
+    flex: 1 1 240px;
+}
+
+.portal-remarks-label {
+    display: block;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.7rem;
+    color: #5C6B7F;
+    margin-bottom: 0.25rem;
+}
+
+.portal-remarks-input {
+    width: 100%;
+    padding: 0.5rem 0.7rem;
+    border: 1px solid rgba(27, 42, 65, 0.22);
+    border-radius: 8px;
+    font-size: 0.88rem;
+    box-sizing: border-box;
+}
+
+.portal-sticky-actions {
+    display: flex;
+    gap: 0.5rem;
+    flex: 1 1 260px;
+}
+
+.portal-history-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.portal-filter-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.portal-filter-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.74rem;
+    color: #5C6B7F;
+}
+
+.portal-filter-select {
+    padding: 0.35rem 0.55rem;
+    border: 1px solid rgba(27, 42, 65, 0.2);
+    border-radius: 6px;
+    font-size: 0.84rem;
+    background: #FFFFFF;
+}
+
+.btn-portal-filter {
+    padding: 0.4rem 0.85rem;
+    border-radius: 6px;
+    border: none;
+    background: var(--ink, #1B2A41);
+    color: #FFFFFF;
+    font-size: 0.84rem;
+    cursor: pointer;
+}
+
+.portal-history-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+}
+
+.portal-history-row {
+    padding: 0.75rem 0.9rem;
+    border: 1px solid rgba(27, 42, 65, 0.1);
+    border-radius: 8px;
+}
+
+.portal-decision-badge {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    padding: 0.15rem 0.45rem;
+    border-radius: 4px;
+    margin-left: auto;
+}
+
+.portal-decision-badge.approved {
+    background: #ECFDF3;
+    color: #065F46;
+}
+
+.portal-decision-badge.rejected {
+    background: #FEF2F2;
+    color: #991B1B;
+}
+
+.portal-history-remarks {
+    margin: 0.35rem 0 0;
+    font-size: 0.82rem;
+    color: #5C6B7F;
+}
+
+.portal-empty-card {
+    text-align: center;
+    padding: 2.25rem 1rem;
+}
+
+.portal-empty-title {
+    font-family: 'Fraunces', Georgia, serif;
+    font-size: 1.15rem;
+    margin: 0;
+}
+
+.portal-footer {
+    text-align: center;
+    padding: 1rem;
+    font-size: 0.78rem;
+    color: #5C6B7F;
+}
+
+@media (max-width: 600px) {
+    .portal-summary-strip {
+        grid-template-columns: 1fr;
+    }
+
+    .portal-sticky-bar {
+        border-radius: 0;
+        border-left: none;
+        border-right: none;
+        margin-left: -1rem;
+        margin-right: -1rem;
+    }
+}

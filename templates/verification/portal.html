@@ -1,0 +1,114 @@
+{% extends 'verification/portal_base.html' %}
+
+{% block title %}Supervisor Portal · LogMyOJT{% endblock %}
+
+{% block portal_content %}
+<section class="portal-summary-strip" aria-label="Pending summary">
+    <div class="portal-stat-tile">
+        <span class="portal-stat-label">Students</span>
+        <strong class="portal-stat-value">{{ summary.student_count }}</strong>
+    </div>
+    <div class="portal-stat-tile">
+        <span class="portal-stat-label">Pending entries</span>
+        <strong class="portal-stat-value">{{ summary.entry_count }}</strong>
+    </div>
+    <div class="portal-stat-tile">
+        <span class="portal-stat-label">Pending hours</span>
+        <strong class="portal-stat-value">{{ summary.total_hours }} hrs</strong>
+    </div>
+</section>
+
+{% if portal_error %}
+    <div class="portal-alert error" role="alert">{{ portal_error }}</div>
+{% endif %}
+
+{% if student_groups %}
+    <div class="portal-student-list">
+        {% for group in student_groups %}
+            <section class="portal-student-card">
+                <div class="portal-student-head">
+                    <div>
+                        <h2 class="portal-student-name">{{ group.student_name }}</h2>
+                        <p class="portal-student-meta">
+                            {{ group.company_name }} &middot; {{ group.entry_count }} entr{{ group.entry_count|pluralize:"y,ies" }} &middot; {{ group.total_hours }} hrs
+                        </p>
+                    </div>
+                    <form method="post" action="{% url 'verification:portal_decide' %}" class="portal-approve-all-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="approve_all_student">
+                        <input type="hidden" name="student_id" value="{{ group.student.pk }}">
+                        <button type="submit" class="btn-approve-all">Approve all</button>
+                    </form>
+                </div>
+
+                <details class="portal-student-details" open>
+                    <summary class="portal-details-toggle">Entries ({{ group.entry_count }})</summary>
+                    <div class="portal-weeks">
+                        {% for week in group.weeks %}
+                            <div class="portal-week-block">
+                                <h3 class="portal-week-label">
+                                    Week of {{ week.week_start|date:"M d" }} – {{ week.week_end|date:"M d, Y" }}
+                                </h3>
+                                <div class="portal-entries">
+                                    {% for v in week.entries %}
+                                        <label class="portal-entry-row" for="entry-{{ v.pk }}">
+                                            <input type="checkbox"
+                                                   id="entry-{{ v.pk }}"
+                                                   name="verification_ids"
+                                                   value="{{ v.pk }}"
+                                                   form="portal-bulk-form"
+                                                   class="portal-entry-checkbox">
+                                            <div class="portal-entry-main">
+                                                <div class="portal-entry-top">
+                                                    <span class="portal-entry-date">{{ v.time_log.log_date|date:"D, M d, Y" }}</span>
+                                                    <span class="portal-entry-time">{{ v.time_log.time_in|time:"h:i A" }} – {{ v.time_log.time_out|time:"h:i A" }}</span>
+                                                    <span class="portal-entry-hours">{{ v.time_log.hours_computed }} hrs</span>
+                                                </div>
+                                                <p class="portal-entry-note">
+                                                    {% if v.time_log.activity_note and v.time_log.activity_note.description %}
+                                                        {{ v.time_log.activity_note.description }}
+                                                    {% else %}
+                                                        <span class="portal-muted">No activity note provided.</span>
+                                                    {% endif %}
+                                                </p>
+                                            </div>
+                                        </label>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </details>
+            </section>
+        {% endfor %}
+    </div>
+
+    <form method="post" action="{% url 'verification:portal_decide' %}" id="portal-bulk-form" class="portal-sticky-bar">
+        {% csrf_token %}
+        <div class="portal-sticky-inner">
+            <div class="portal-remarks-wrap">
+                <label for="id_portal_remarks" class="portal-remarks-label">Remarks (required to reject selected)</label>
+                <input type="text"
+                       id="id_portal_remarks"
+                       name="remarks"
+                       value="{{ remarks_value|default:'' }}"
+                       maxlength="1000"
+                       placeholder="Reason for rejection (min 5 chars)..."
+                       class="portal-remarks-input">
+            </div>
+            <div class="portal-sticky-actions">
+                <button type="submit" name="action" value="approved" class="btn-approve" id="btn-portal-approve-selected">
+                    Approve selected (<span id="portal-selected-count">0</span>)
+                </button>
+                <button type="submit" name="action" value="rejected" class="btn-reject" id="btn-portal-reject-selected">
+                    Reject selected
+                </button>
+            </div>
+        </div>
+    </form>
+{% else %}
+    <div class="portal-empty-card">
+        <p class="portal-empty-title">Nothing waiting for you. Thank you!</p>
+    </div>
+{% endif %}
+{% endblock %}

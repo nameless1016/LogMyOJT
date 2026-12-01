@@ -1,0 +1,52 @@
+{% extends 'shared/base.html' %}
+{% load static %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/verification/verification.css' %}">
+{% endblock %}
+
+{% block messages %}{% endblock %}
+
+{% block content %}
+<div class="portal-shell">
+    <header class="portal-header">
+        <div class="portal-header-inner">
+            <div class="portal-brand-group">
+                <span class="portal-brand">LOG<span>.</span>MY<span>.</span>OJT</span>
+                <span class="portal-role-badge">Supervisor view</span>
+            </div>
+            <nav class="portal-nav" aria-label="Supervisor portal navigation">
+                <a href="{% url 'verification:portal' %}" class="portal-nav-link {% if portal_nav == 'pending' %}active{% endif %}">Pending</a>
+                <a href="{% url 'verification:portal_history' %}" class="portal-nav-link {% if portal_nav == 'history' %}active{% endif %}">History</a>
+            </nav>
+            <div class="portal-user-group">
+                <span class="portal-email">{{ supervisor_email }}</span>
+                <form method="post" action="{% url 'verification:portal_logout' %}" class="portal-logout-form">
+                    {% csrf_token %}
+                    <button type="submit" class="btn-portal-signout">Sign out</button>
+                </form>
+            </div>
+        </div>
+    </header>
+
+    <main class="portal-main">
+        {% if messages %}
+            <div class="portal-messages">
+                {% for message in messages %}
+                    <div class="portal-alert {{ message.tags }}">{{ message }}</div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        {% block portal_content %}{% endblock %}
+    </main>
+
+    <footer class="portal-footer">
+        {{ disclaimer }}
+    </footer>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/verification/verification.js' %}"></script>
+{% endblock %}
