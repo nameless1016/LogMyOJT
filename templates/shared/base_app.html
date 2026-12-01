@@ -51,9 +51,7 @@
             <a href="{% url 'home:home' %}" class="app-tab{% if active_tab == 'dashboard' %} is-active{% endif %}"{% if active_tab == 'dashboard' %} aria-current="page"{% endif %}>Dashboard</a>
             <a href="{% url 'time_log:history' %}" class="app-tab{% if active_tab == 'time_logs' %} is-active{% endif %}"{% if active_tab == 'time_logs' %} aria-current="page"{% endif %}>Time Logs</a>
             <a href="{% url 'time_log:insights' %}" class="app-tab{% if active_tab == 'insights' %} is-active{% endif %}"{% if active_tab == 'insights' %} aria-current="page"{% endif %}>Insights</a>
-            {% if show_summary_tab %}
-                <a href="{{ summary_url|default:'#' }}" class="app-tab{% if active_tab == 'summary' %} is-active{% endif %}"{% if active_tab == 'summary' %} aria-current="page"{% endif %}>Summary</a>
-            {% endif %}
+            <a href="{% url 'summary:index' %}" class="app-tab{% if active_tab == 'summary' %} is-active{% endif %}"{% if active_tab == 'summary' %} aria-current="page"{% endif %}>Summary</a>
             {% if show_reports_tab %}
                 <a href="{{ reports_url|default:'#' }}" class="app-tab{% if active_tab == 'reports' %} is-active{% endif %}"{% if active_tab == 'reports' %} aria-current="page"{% endif %}>Reports</a>
             {% endif %}

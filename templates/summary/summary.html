@@ -1,0 +1,107 @@
+{% extends 'shared/base_app.html' %}
+{% load static %}
+
+{% block title %}Progress Summary · LogMyOJT{% endblock %}
+
+{% block app_css %}
+<link rel="stylesheet" href="{% static 'css/summary/summary.css' %}">
+{% endblock %}
+
+{% block app_content %}
+<div class="dash-body">
+    <div class="dash-container">
+        {% include 'shared/messages.html' %}
+
+        <div class="dash-header">
+            <div>
+                <p class="eyebrow">OJT Progress</p>
+                <h2>{% if view_mode == 'monthly' %}Monthly{% else %}Weekly{% endif %} Summary</h2>
+            </div>
+            <div class="header-actions summary-actions">
+                <div class="view-toggle" role="group" aria-label="Summary period view">
+                    <a href="{% url 'summary:index' %}?view=weekly" class="toggle-btn {% if view_mode == 'weekly' %}active{% endif %}">Weekly</a>
+                    <a href="{% url 'summary:index' %}?view=monthly" class="toggle-btn {% if view_mode == 'monthly' %}active{% endif %}">Monthly</a>
+                </div>
+                {% if placement %}
+                <a href="{% url 'summary:export_csv' %}?view={{ view_mode }}" class="btn-stamp">Export CSV</a>
+                {% endif %}
+            </div>
+        </div>
+
+        {% if placement and page_obj and page_obj.object_list %}
+            <div class="dash-card-panel summary-chart-card">
+                <h3 class="panel-heading">Hours Logged by {% if view_mode == 'monthly' %}Month{% else %}Week{% endif %}</h3>
+                <p class="sr-only">
+                    Bar chart of logged hours by {% if view_mode == 'monthly' %}month{% else %}week{% endif %}:
+                    {% for p in chart_periods %}{{ p.label }}: {{ p.total_hours }} hours{% if not forloop.last %}; {% endif %}{% endfor %}.
+                </p>
+                <div class="css-bar-chart" aria-hidden="true">
+                    {% for p in chart_periods %}
+                    <div class="bar-col">
+                        <span class="bar-value">{{ p.total_hours }}h</span>
+                        <svg class="bar-svg" viewBox="0 0 40 120" preserveAspectRatio="none">
+                            <rect class="bar-track" x="0" y="0" width="40" height="120" rx="4"></rect>
+                            <rect class="bar-fill" x="0" y="{{ p.bar_y }}" width="40" height="{{ p.bar_height }}" rx="4"></rect>
+                        </svg>
+                        <span class="bar-label">{{ p.short_label }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="table-card summary-table-card">
+                <table class="summary-table">
+                    <thead>
+                        <tr>
+                            <th>Period</th>
+                            <th>Total Hours</th>
+                            <th>Approved</th>
+                            <th>Pending</th>
+                            <th>Days Worked</th>
+                            <th>Avg / Day</th>
+                            <th>Target</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in page_obj.object_list %}
+                        <tr>
+                            <td data-label="Period" class="col-period">{{ p.label }}</td>
+                            <td data-label="Total Hours" class="col-num"><strong>{{ p.total_hours }} h</strong></td>
+                            <td data-label="Approved" class="col-num">{{ p.approved_hours }} h</td>
+                            <td data-label="Pending" class="col-num">{{ p.pending_hours }} h</td>
+                            <td data-label="Days Worked" class="col-num">{{ p.days_worked }}</td>
+                            <td data-label="Avg / Day" class="col-num">{{ p.avg_hours_per_day }} h</td>
+                            <td data-label="Target" class="col-num">{{ p.target_hours }} h</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            {% if page_obj.has_other_pages %}
+            <div class="summary-pagination">
+                <span class="page-info">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+                <div class="page-links">
+                    {% if page_obj.has_previous %}
+                        <a href="?view={{ view_mode }}&page={{ page_obj.previous_page_number }}" class="btn-ghost-sm">← Newer</a>
+                    {% endif %}
+                    {% if page_obj.has_next %}
+                        <a href="?view={{ view_mode }}&page={{ page_obj.next_page_number }}" class="btn-ghost-sm">Older →</a>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+        {% else %}
+            <div class="table-card summary-empty">
+                {% if not placement %}
+                    <p>Set up an OJT placement first to view your weekly and monthly summary.</p>
+                    <a href="{% url 'placement:placement' %}" class="btn-stamp">Set Up Placement</a>
+                {% else %}
+                    <p>No summary periods available yet (your placement starts on {{ placement.start_date }}).</p>
+                    <a href="{% url 'home:home' %}" class="btn-stamp">Return to Dashboard</a>
+                {% endif %}
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

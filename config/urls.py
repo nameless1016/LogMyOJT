@@ -14,6 +14,7 @@ urlpatterns = [
     path('placement/', include('apps.placement.urls')),
     path('logs/', include('apps.time_log.urls')),
     path('reminders/', include('apps.reminders.urls')),
+    path('summary/', include('apps.summary.urls')),
     path('', include('apps.verification.urls')),
     path('', include('apps.home.urls')),
 ]

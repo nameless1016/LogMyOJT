@@ -408,8 +408,8 @@ class SharedBaseTemplateTests(TestCase):
                 self.assertEqual(resp.status_code, 200)
                 self.assertContains(resp, "LOG·MY·OJT")
                 self.assertContains(resp, expected_marker)
-                # Hidden future tabs should not render until enabled
-                self.assertNotContains(resp, ">Summary<")
+                # Summary is now enabled; Reports stays hidden until enabled
+                self.assertContains(resp, ">Summary<")
                 self.assertNotContains(resp, ">Reports<")
 
     def test_auth_pages_render_with_base_auth(self):
