@@ -57,9 +57,16 @@
             <!-- Table Card -->
             <div class="table-card">
                 {% if page_obj.object_list %}
+                <div class="bulk-verify-bar">
+                    <form method="post" action="{% url 'verification:bulk' %}" id="bulk-verify-form">
+                        {% csrf_token %}
+                        <button type="submit" class="btn-ghost-sm" id="btn-bulk-verify">Request approval for selected</button>
+                    </form>
+                </div>
                 <table class="log-table">
                     <thead>
                         <tr>
+                            <th class="col-select"><input type="checkbox" id="select-all-logs" aria-label="Select all eligible logs"></th>
                             <th>Date</th>
                             <th>Company</th>
                             <th>Supervisor</th>
@@ -74,6 +81,11 @@
                     <tbody>
                         {% for log in page_obj.object_list %}
                         <tr>
+                            <td class="col-select" data-label="Select">
+                                {% if log.status != 'approved' and log.time_out %}
+                                    <input type="checkbox" name="log_ids" value="{{ log.pk }}" form="bulk-verify-form" class="bulk-log-checkbox" aria-label="Select log for {{ log.log_date|date:'Y-m-d' }}">
+                                {% endif %}
+                            </td>
                             <td class="col-date" data-label="Date">{{ log.log_date|date:"Y-m-d" }}</td>
                             <td data-label="Company">{{ log.placement.company_name }}</td>
                             <td data-label="Supervisor">{{ log.placement.supervisor_name }}</td>
@@ -100,12 +112,40 @@
                                 {% if log.status == 'approved' %}
                                     <span class="locked-badge" title="Approved logs are locked" aria-label="Approved logs are locked">🔒 Locked</span>
                                 {% else %}
-                                    <a href="{% url 'time_log:edit' log.pk %}" class="row-action-link" aria-label="Edit log for {{ log.log_date|date:'Y-m-d' }}">Edit</a>
-                                    <button type="button"
-                                            class="row-action-btn danger btn-delete-log"
-                                            data-delete-url="{% url 'time_log:delete' log.pk %}"
-                                            data-log-date="{{ log.log_date|date:'Y-m-d' }}"
-                                            aria-label="Delete log for {{ log.log_date|date:'Y-m-d' }}">Delete</button>
+                                    <div class="row-actions-group">
+                                        <a href="{% url 'time_log:edit' log.pk %}" class="row-action-link" aria-label="Edit log for {{ log.log_date|date:'Y-m-d' }}">Edit</a>
+                                        <button type="button"
+                                                class="row-action-btn danger btn-delete-log"
+                                                data-delete-url="{% url 'time_log:delete' log.pk %}"
+                                                data-log-date="{{ log.log_date|date:'Y-m-d' }}"
+                                                aria-label="Delete log for {{ log.log_date|date:'Y-m-d' }}">Delete</button>
+                                        {% if log.time_out %}
+                                            {% if log.pending_verification %}
+                                                <form method="post" action="{% url 'verification:resend' log.pk %}" class="inline-action-form">
+                                                    {% csrf_token %}
+                                                    <button type="submit" class="row-action-btn">Resend</button>
+                                                </form>
+                                                <form method="post" action="{% url 'verification:cancel' log.pk %}" class="inline-action-form">
+                                                    {% csrf_token %}
+                                                    <button type="submit" class="row-action-btn danger">Cancel</button>
+                                                </form>
+                                            {% else %}
+                                                <form method="post" action="{% url 'verification:request' log.pk %}" class="inline-action-form">
+                                                    {% csrf_token %}
+                                                    <button type="submit" class="row-action-btn verify-req-btn">Request approval</button>
+                                                </form>
+                                            {% endif %}
+                                        {% endif %}
+                                    </div>
+                                    {% if log.pending_verification %}
+                                        <div class="verification-status-block">
+                                            <span class="verify-chip">Awaiting supervisor (sent {{ log.pending_verification.sent_at|date:"M j" }})</span>
+                                            <div class="copy-link-row">
+                                                <input type="text" readonly value="{{ log.review_url }}" class="copy-link-input" aria-label="Supervisor review link for {{ log.log_date|date:'Y-m-d' }}">
+                                                <button type="button" class="row-action-btn btn-copy-link">Copy link</button>
+                                            </div>
+                                        </div>
+                                    {% endif %}
                                 {% endif %}
                             </td>
                         </tr>

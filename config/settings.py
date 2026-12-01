@@ -83,6 +83,7 @@ INSTALLED_APPS = [
     'apps.time_log',
     'apps.reminders',
     'apps.reports',
+    'apps.verification',
 ]
 
 MIDDLEWARE = [

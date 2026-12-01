@@ -1,0 +1,221 @@
+/* Public Supervisor Verification Pages — Minimal Mobile-First Layout */
+
+.verify-shell {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem 1rem;
+    background: var(--parchment, #FAF6ED);
+    color: var(--ink, #1B2A41);
+}
+
+.verify-brand {
+    font-family: 'Fraunces', Georgia, serif;
+    font-weight: 700;
+    font-size: 1.15rem;
+    letter-spacing: 0.08em;
+    color: var(--ink, #1B2A41);
+    margin-bottom: 1.25rem;
+    text-align: center;
+}
+
+.verify-brand span {
+    color: var(--stamp, #C1622D);
+}
+
+.verify-card {
+    width: 100%;
+    max-width: 560px;
+    background: #FFFFFF;
+    border: 1px solid rgba(27, 42, 65, 0.14);
+    border-radius: 12px;
+    padding: 1.5rem;
+    box-shadow: 0 10px 30px rgba(27, 42, 65, 0.08);
+}
+
+.verify-eyebrow {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--stamp, #C1622D);
+    margin: 0 0 0.35rem;
+}
+
+.verify-title {
+    font-family: 'Fraunces', Georgia, serif;
+    font-size: 1.5rem;
+    line-height: 1.25;
+    margin: 0 0 1rem;
+    color: var(--ink, #1B2A41);
+}
+
+.verify-details {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.85rem 1rem;
+    padding: 1rem;
+    background: rgba(250, 246, 237, 0.7);
+    border: 1px solid rgba(27, 42, 65, 0.1);
+    border-radius: 8px;
+    margin-bottom: 1.25rem;
+}
+
+.verify-detail-full {
+    grid-column: 1 / -1;
+}
+
+.verify-detail-label {
+    display: block;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #5C6B7F;
+    margin-bottom: 0.2rem;
+}
+
+.verify-detail-value {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--ink, #1B2A41);
+    word-break: break-word;
+}
+
+.verify-note-box {
+    font-weight: 400;
+    line-height: 1.5;
+    white-space: pre-wrap;
+}
+
+.verify-form .field {
+    margin-bottom: 1rem;
+}
+
+.verify-form label {
+    display: block;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.78rem;
+    font-weight: 600;
+    margin-bottom: 0.4rem;
+    color: var(--ink, #1B2A41);
+}
+
+.verify-form textarea.form-input {
+    width: 100%;
+    min-height: 88px;
+    padding: 0.65rem 0.75rem;
+    border: 1px solid rgba(27, 42, 65, 0.22);
+    border-radius: 8px;
+    font-family: 'Inter', sans-serif;
+    font-size: 0.95rem;
+    color: var(--ink, #1B2A41);
+    background: #FFFFFF;
+    box-sizing: border-box;
+    resize: vertical;
+}
+
+.verify-form textarea.form-input:focus {
+    outline: 2px solid var(--stamp, #C1622D);
+    outline-offset: 1px;
+}
+
+.verify-error {
+    color: #B42318;
+    font-size: 0.85rem;
+    margin-top: 0.35rem;
+}
+
+.verify-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 1rem;
+}
+
+.btn-approve,
+.btn-reject {
+    flex: 1 1 140px;
+    padding: 0.75rem 1rem;
+    border-radius: 8px;
+    font-family: 'Inter', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: opacity 0.15s ease;
+}
+
+.btn-approve {
+    background: #1B6B46;
+    color: #FFFFFF;
+}
+
+.btn-reject {
+    background: #FFFFFF;
+    color: #B42318;
+    border-color: #B42318;
+}
+
+.btn-approve:hover,
+.btn-reject:hover {
+    opacity: 0.9;
+}
+
+.btn-approve:disabled,
+.btn-reject:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.btn-approve:focus-visible,
+.btn-reject:focus-visible {
+    outline: 2px solid var(--ink, #1B2A41);
+    outline-offset: 2px;
+}
+
+.verify-status-banner {
+    padding: 0.9rem 1rem;
+    border-radius: 8px;
+    font-size: 0.95rem;
+    margin-bottom: 1rem;
+}
+
+.verify-status-banner.approved {
+    background: #ECFDF3;
+    color: #065F46;
+    border: 1px solid #A7F3D0;
+}
+
+.verify-status-banner.rejected {
+    background: #FEF2F2;
+    color: #991B1B;
+    border: 1px solid #FECACA;
+}
+
+.verify-status-banner.neutral {
+    background: #F3F4F6;
+    color: #374151;
+    border: 1px solid #D1D5DB;
+}
+
+.verify-footer {
+    max-width: 560px;
+    margin-top: 1rem;
+    text-align: center;
+    font-size: 0.78rem;
+    color: #5C6B7F;
+    line-height: 1.4;
+}
+
+@media (max-width: 480px) {
+    .verify-card {
+        padding: 1.15rem;
+    }
+
+    .verify-details {
+        grid-template-columns: 1fr;
+    }
+}

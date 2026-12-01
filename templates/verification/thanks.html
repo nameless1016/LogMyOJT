@@ -1,0 +1,42 @@
+{% extends 'shared/base.html' %}
+{% load static %}
+
+{% block title %}Thank You · LogMyOJT{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/verification/verification.css' %}">
+{% endblock %}
+
+{% block messages %}{% endblock %}
+
+{% block content %}
+<div class="verify-shell">
+    <div class="verify-brand">LOG<span>.</span>MY<span>.</span>OJT</div>
+    <main class="verify-card">
+        <p class="verify-eyebrow">Decision Recorded</p>
+        <h1 class="verify-title">Thank you</h1>
+
+        <div class="verify-status-banner {{ decision }}">
+            {% if decision == 'approved' %}
+                You have <strong>approved</strong> the time log for {{ time_log.log_date|date:"M d, Y" }}.
+            {% else %}
+                You have <strong>rejected</strong> the time log for {{ time_log.log_date|date:"M d, Y" }}.
+            {% endif %}
+        </div>
+
+        {% if verification.remarks %}
+        <div class="verify-details">
+            <div class="verify-detail-full">
+                <span class="verify-detail-label">Your Remarks</span>
+                <div class="verify-detail-value verify-note-box">{{ verification.remarks }}</div>
+            </div>
+        </div>
+        {% endif %}
+
+        <p>The student has been notified of your decision. You may now close this window.</p>
+    </main>
+    <footer class="verify-footer">
+        {{ disclaimer }}
+    </footer>
+</div>
+{% endblock %}

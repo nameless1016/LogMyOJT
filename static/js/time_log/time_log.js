@@ -77,4 +77,36 @@ document.addEventListener('DOMContentLoaded', function () {
       confirmDeleteBtn.textContent = 'Deleting...';
     });
   }
+
+  // Select-all checkbox for bulk verification
+  const selectAllCheckbox = document.querySelector('#select-all-logs');
+  const bulkCheckboxes = document.querySelectorAll('.bulk-log-checkbox');
+  if (selectAllCheckbox) {
+    selectAllCheckbox.addEventListener('change', function () {
+      bulkCheckboxes.forEach(function (cb) {
+        cb.checked = selectAllCheckbox.checked;
+      });
+    });
+  }
+
+  // Copy review link fallback buttons
+  document.querySelectorAll('.btn-copy-link').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      const row = btn.closest('.copy-link-row');
+      const input = row ? row.querySelector('.copy-link-input') : null;
+      if (!input) return;
+      input.select();
+      input.setSelectionRange(0, input.value.length);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(input.value).then(function () {
+          btn.textContent = 'Copied';
+          setTimeout(function () { btn.textContent = 'Copy link'; }, 1500);
+        });
+      } else {
+        document.execCommand('copy');
+        btn.textContent = 'Copied';
+        setTimeout(function () { btn.textContent = 'Copy link'; }, 1500);
+      }
+    });
+  });
 });

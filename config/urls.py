@@ -13,6 +13,7 @@ urlpatterns = [
     path('settings/', include('apps.user_settings.urls')),
     path('placement/', include('apps.placement.urls')),
     path('logs/', include('apps.time_log.urls')),
+    path('', include('apps.verification.urls')),
     path('', include('apps.home.urls')),
 ]
 

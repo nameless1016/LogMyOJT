@@ -1,0 +1,26 @@
+{% extends 'shared/base.html' %}
+{% load static %}
+
+{% block title %}Too Many Requests · LogMyOJT{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/verification/verification.css' %}">
+{% endblock %}
+
+{% block messages %}{% endblock %}
+
+{% block content %}
+<div class="verify-shell">
+    <div class="verify-brand">LOG<span>.</span>MY<span>.</span>OJT</div>
+    <main class="verify-card">
+        <p class="verify-eyebrow">Rate Limit</p>
+        <h1 class="verify-title">Too many requests</h1>
+        <div class="verify-status-banner neutral">
+            You have made too many verification requests from this address. Please wait an hour and try again.
+        </div>
+    </main>
+    <footer class="verify-footer">
+        {{ disclaimer }}
+    </footer>
+</div>
+{% endblock %}

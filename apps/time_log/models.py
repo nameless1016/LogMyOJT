@@ -47,10 +47,21 @@ class ActivityNote(models.Model):
 
 class SupervisorVerification(models.Model):
     """SUPERVISOR_VERIFICATION — digital approval of a time log entry (1:1)."""
+    DECISION_CHOICES = [
+        ('pending', 'Pending'),
+        ('approved', 'Approved'),
+        ('rejected', 'Rejected'),
+    ]
+
     time_log = models.OneToOneField(TimeLog, on_delete=models.CASCADE, related_name='verification')
-    verification_code = models.CharField(max_length=50, unique=True)
+    verification_code = models.CharField(max_length=64, unique=True)
     is_approved = models.BooleanField(default=False)
     approved_at = models.DateTimeField(null=True, blank=True)
+    expires_at = models.DateTimeField(null=True, blank=True)
+    sent_at = models.DateTimeField(null=True, blank=True)
+    decided_at = models.DateTimeField(null=True, blank=True)
+    remarks = models.TextField(blank=True, default='')
+    decision = models.CharField(max_length=10, choices=DECISION_CHOICES, default='pending')
 
     class Meta:
         db_table = 'supervisor_verification'

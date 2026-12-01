@@ -1,0 +1,26 @@
+{% extends 'shared/base.html' %}
+{% load static %}
+
+{% block title %}Link Unavailable · LogMyOJT{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/verification/verification.css' %}">
+{% endblock %}
+
+{% block messages %}{% endblock %}
+
+{% block content %}
+<div class="verify-shell">
+    <div class="verify-brand">LOG<span>.</span>MY<span>.</span>OJT</div>
+    <main class="verify-card">
+        <p class="verify-eyebrow">Verification Link</p>
+        <h1 class="verify-title">This link is not valid or has expired.</h1>
+        <div class="verify-status-banner neutral">
+            This link is not valid or has expired. If you still need to review a student's time log, please ask the student to send a new verification request.
+        </div>
+    </main>
+    <footer class="verify-footer">
+        {{ disclaimer }}
+    </footer>
+</div>
+{% endblock %}

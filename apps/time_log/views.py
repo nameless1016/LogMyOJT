@@ -5,6 +5,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import Sum
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
@@ -43,7 +44,7 @@ def log_history(request):
     status_filter = request.GET.get('status', '').strip().lower()
     allowed_statuses = {'pending', 'approved', 'rejected'}
 
-    qs = selectors.logs_with_placement_and_note(request.user)
+    qs = selectors.logs_with_placement_and_note(request.user).select_related('verification')
 
     if status_filter in allowed_statuses:
         qs = qs.filter(status=status_filter)
@@ -66,6 +67,20 @@ def log_history(request):
     paginator = Paginator(qs, 15)
     page_number = request.GET.get('page')
     page_obj = paginator.get_page(page_number)
+
+    for log in page_obj.object_list:
+        try:
+            verification = log.verification
+        except TimeLog.verification.RelatedObjectDoesNotExist:
+            verification = None
+        if verification and verification.decision == 'pending':
+            log.pending_verification = verification
+            log.review_url = request.build_absolute_uri(
+                reverse('verification:review', args=[verification.verification_code])
+            )
+        else:
+            log.pending_verification = None
+            log.review_url = ''
 
     profile = getattr(request.user, 'profile', None)
 

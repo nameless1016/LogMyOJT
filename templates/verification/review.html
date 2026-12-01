@@ -1,0 +1,85 @@
+{% extends 'shared/base.html' %}
+{% load static %}
+
+{% block title %}Verify Time Log · LogMyOJT{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/verification/verification.css' %}">
+{% endblock %}
+
+{% block messages %}{% endblock %}
+
+{% block content %}
+<div class="verify-shell">
+    <div class="verify-brand">LOG<span>.</span>MY<span>.</span>OJT</div>
+    <main class="verify-card">
+        <p class="verify-eyebrow">Supervisor Verification</p>
+        <h1 class="verify-title">Review Student Time Log</h1>
+
+        <div class="verify-details">
+            <div>
+                <span class="verify-detail-label">Student</span>
+                <span class="verify-detail-value">{{ student.get_full_name|default:student.username }}</span>
+            </div>
+            <div>
+                <span class="verify-detail-label">Company</span>
+                <span class="verify-detail-value">{{ placement.company_name }}</span>
+            </div>
+            <div>
+                <span class="verify-detail-label">Date</span>
+                <span class="verify-detail-value">{{ time_log.log_date|date:"M d, Y" }}</span>
+            </div>
+            <div>
+                <span class="verify-detail-label">Total Hours</span>
+                <span class="verify-detail-value">{{ time_log.hours_computed }} hrs</span>
+            </div>
+            <div>
+                <span class="verify-detail-label">Time In</span>
+                <span class="verify-detail-value">{{ time_log.time_in|time:"h:i A" }}</span>
+            </div>
+            <div>
+                <span class="verify-detail-label">Time Out</span>
+                <span class="verify-detail-value">{{ time_log.time_out|time:"h:i A" }}</span>
+            </div>
+            <div class="verify-detail-full">
+                <span class="verify-detail-label">Activity Note</span>
+                <div class="verify-detail-value verify-note-box">
+                    {% if time_log.activity_note and time_log.activity_note.description %}
+                        {{ time_log.activity_note.description }}
+                    {% else %}
+                        No activity note provided.
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <form method="post" action="{% url 'verification:decide' verification.verification_code %}" class="verify-form" id="supervisor-decision-form">
+            {% csrf_token %}
+            <input type="hidden" name="decision" value="">
+
+            <div class="field">
+                <label for="{{ form.remarks.id_for_label }}">Remarks (optional to approve, required to reject)</label>
+                {{ form.remarks }}
+                {% if form.remarks.errors %}
+                    <div class="verify-error" role="alert">{{ form.remarks.errors.0 }}</div>
+                {% endif %}
+                {% if form.non_field_errors %}
+                    <div class="verify-error" role="alert">{{ form.non_field_errors.0 }}</div>
+                {% endif %}
+            </div>
+
+            <div class="verify-actions">
+                <button type="submit" name="decision" value="approved" class="btn-approve">Approve</button>
+                <button type="submit" name="decision" value="rejected" class="btn-reject">Reject</button>
+            </div>
+        </form>
+    </main>
+    <footer class="verify-footer">
+        {{ disclaimer }}
+    </footer>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/verification/verification.js' %}"></script>
+{% endblock %}
