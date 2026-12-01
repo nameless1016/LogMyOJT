@@ -1,119 +1,129 @@
-# LogMyOJT — Vertical Slicing + Profile/Settings (Activity 2, Part 1)
+# LogMyOJT
 
-This is the vertically-sliced version of the LogMyOJT project, following
-the CSIT327 Vertical Slicing guide. **Supabase integration is not yet
-wired in** — the project still runs on SQLite for now, by design, so this
-restructuring could be tested independently first.
+A digital OJT / internship logbook built with Django 6.1, PostgreSQL (Supabase) / SQLite, and ReportLab. Students track daily hours, monitor pace toward required hours, send tokenized verification links to company supervisors, view weekly/monthly summaries, and export coordinator-ready PDF reports.
 
-## Project structure
+---
 
-```
-config/                 — project settings, root urls.py
+## Scope & Features (14 Scope Items)
+1. **Authentication & Security:** Login, registration, password reset, `django-axes` brute-force lockout, CSP headers.
+2. **Active OJT Placement:** Company, supervisor contact, required hours, daily shift target, working days (Mon–Sun), and date-range validation (`apps/placement`).
+3. **Time Log CRUD & Clock In/Out:** Manual entry, Clock In / Clock Out, Decimal `ROUND_HALF_UP` hour math, unpaid break deduction, one-log-per-day constraint, and date-range filtering (`apps/time_log`).
+4. **Activity Notes & Insights:** 1:1 daily accomplishment notes, SQL JOIN history table, and SQL Subquery insights (above-average days & missing notes).
+5. **Approval Status Locking:** New/edited logs default to `pending`; `approved` logs are locked from editing/deletion.
+6. **Digital Supervisor Verification:** Tokenized one-time `/verify/<token>/` links (14-day expiry), 24h resend cooldown, bulk request emails, and IP rate limiting (`apps/verification`).
+7. **Passwordless Supervisor Portal:** 7-day signed `/supervisor/access/<signed_token>/` links with 12-hour session, multi-intern grouping by student/week, bulk approve/reject, and 60-day read-only history.
+8. **Dashboard & Pace Engine:** Live conditional `Sum` totals (`Logged`, `Approved`, `Pending`, `Remaining`, `Percent`), progress bar, and pure `compute_pace` status alerts (`apps/placement/pace.py`, `apps/home`).
+9. **Reminders & Notifications:** Idempotent daily/missing-timeout/pace reminders, top-bar unread bell badge, lazy dashboard generation, and `send_reminders` management command (`apps/reminders`).
+10. **Weekly & Monthly Summary:** Live period totals synced to `ProgressSummary`, inline SVG bar chart, and formula-escaped Excel CSV export (`apps/summary`).
+11. **Coordinator PDF Reports:** Multi-page ReportLab PDF with Unicode font support, wrapped notes, totals, weekly summary, signature lines, and past report downloads (`apps/reports`).
+12. **Profile & Academic Info:** Student ID, course, school, account created date, active placement card, and sanitized Pillow photo uploads (`apps/user_profile`).
+13. **Settings & Account Controls:** Dark mode (flash-free), email/in-app notification toggles, reminder cutoff time, default break prefill, 12h/24h time format, JSON data export, and cascading account deletion (`apps/user_settings`).
+14. **Deployment & QA Tooling:** `/healthz/` probe, WhiteNoise static files, Supabase S3 media storage, CI workflow, isolation/tally tests, and manual QA checklist.
+
+---
+
+## Roles
+- **Student:** Authenticated user managing their own placement, time logs, verification requests, summaries, PDF reports, profile, and settings (all queries owner-scoped; cross-user access returns `404`).
+- **Supervisor:** Unauthenticated company mentor reviewing individual `/verify/<token>/` links or using the passwordless `/supervisor/` portal via signed email link.
+- **School Admin / Coordinator:** Receives exported PDF reports signed by the student's supervisor; optional Django `/admin/` access for superusers.
+
+---
+
+## Architecture (Vertical Slicing)
+
+```text
+config/                 # Project settings, root urls.py, CSP middleware, WSGI/ASGI
 apps/
-  login/                — sign-in + logout
-  register/             — new account creation
-  home/                 — authenticated landing screen
-  user_profile/         — Profile feature (Python package named
-                           user_profile to avoid clashing with the
-                           built-in Python "profile" module; URLs and
-                           templates still use "profile")
-  user_settings/        — Settings feature (dark mode, notifications)
-templates/
-  login/login.html
-  register/register.html
-  home/home.html
-  profile/profile.html
-  user_settings/settings.html
-static/
-  css/  <feature>/...   — one stylesheet per feature
-  js/   <feature>/...   — one script per feature
-  images/<feature>/...  — reserved for feature-specific images
-  css/shared/base.css   — shared design tokens (colors, buttons, inputs)
-                           imported by each feature's own CSS file —
-                           this is the one intentional cross-cutting
-                           utility, per the guide's rules
-media/profile/          — uploaded profile photos (created at runtime)
+  home/                 # Student dashboard + /healthz/
+  login/                # Sign-in, logout, password reset/change
+  register/             # Student registration
+  placement/            # OJTPlacement CRUD + pure pace.py engine
+  time_log/             # TimeLog & ActivityNote CRUD, clock in/out, JOIN/SUBQUERY selectors
+  verification/         # Supervisor verification links + passwordless supervisor portal
+  reminders/            # In-app reminders, context processor, send_reminders & send_test_email
+  summary/              # Weekly/Monthly ProgressSummary sync, SVG chart, CSV export
+  reports/              # ReportLab PDF generation + stored Report downloads
+  user_profile/         # Student Profile + Pillow-sanitized avatar uploads
+  user_settings/        # Preferences, AJAX toggles, time_format filter, JSON export, account delete
+templates/              # Shared bases (base.html, base_app.html, base_auth.html), 400/403/404/500, feature templates
+static/                 # Feature-scoped CSS/JS + shared theme.js, forms.js, favicon.svg
+tests/                  # Cross-user 404 isolation suite (test_isolation.py)
+docs/                   # DEPLOY.md, MANUAL_QA.md, SCHEDULING.md, SCHEMA_CHANGES.md, UX_CHANGES.md
 ```
 
-Each feature app owns its own `views.py`, `urls.py`, template, CSS, and
-JS. No feature imports another feature's views or models directly.
+---
 
-## URLs
+## Local Setup (Windows / macOS / Linux)
 
-| Screen   | URL          | Namespace         |
-|----------|--------------|--------------------|
-| Login    | `/login/`    | `login:login`      |
-| Logout   | `/login/logout/` | `login:logout` |
-| Register | `/register/` | `register:register`|
-| Home     | `/`          | `home:home`         |
-| Profile  | `/profile/`  | `profile:profile`   |
-| Settings | `/settings/` | `user_settings:settings` |
-
-## Models
-
-- `apps/user_profile/models.py` — `Profile` (one-to-one with `User`):
-  `full_name`, `bio`, `profile_image`.
-- `apps/user_settings/models.py` — `UserSettings` (one-to-one with
-  `User`): `dark_mode`, `email_notifications`.
-
-## Setup
-
-```bash
-python -m venv venv
-venv\Scripts\activate        # Windows
-# source venv/bin/activate   # macOS/Linux
-
-pip install -r requirements.txt
-
-python manage.py migrate
-python manage.py runserver
-```
-
-Visit `http://127.0.0.1:8000/`. You'll land on `/login/` if not signed
-in yet — register first, then you'll be redirected to Home.
-
-## Connecting to Supabase PostgreSQL
-
-By default, if no `.env` file exists, the project falls back to local
-SQLite automatically — so it still runs before Supabase is configured.
-
-To switch to Supabase:
-
-1. Copy `.env.example` to a new file named `.env`.
-2. In your Supabase Dashboard, go to **Connect > Session pooler** and
-   copy the connection string.
-3. Paste it into `.env` as `DATABASE_URL=...`, replacing
-   `[PROJECT-REF]`, `[YOUR-PASSWORD]`, and `[POOLER-HOST]` with your
-   actual values.
-4. Run:
+1. **Clone and create a virtual environment:**
    ```bash
-   python manage.py check
+   git clone <repo-url>
+   cd LogMyOJT
+   python -m venv venv
+   ```
+2. **Activate the virtual environment:**
+   - **Windows (PowerShell/CMD):** `venv\Scripts\activate` (executable is `venv\Scripts\python.exe`)
+   - **macOS / Linux:** `source venv/bin/activate` (executable is `venv/bin/python`)
+3. **Install dependencies and configure environment:**
+   ```bash
+   pip install -r requirements.txt
+   cp .env.example .env   # On Windows CMD: copy .env.example .env
+   ```
+4. **Migrate and run locally (SQLite fallback works out of the box):**
+   ```bash
    python manage.py migrate
    python manage.py runserver
    ```
-5. Open your Supabase Dashboard > Table Editor and confirm tables like
-   `auth_user`, `apps_user_profile_profile`, and
-   `apps_user_settings_usersettings` now exist.
-6. Register a test account through the app, then refresh Table Editor
-   to confirm the row appears in `auth_user`.
+   Open `http://127.0.0.1:8000/`.
 
-`.env` is already listed in `.gitignore` — never commit your real
-credentials or secrets to Git.
+---
 
-## Security Controls
+## Environment Variables
 
-LogMyOJT implements defense-in-depth security measures across all layers:
+| Variable | Default / Dev | Purpose |
+| --- | --- | --- |
+| `DJANGO_SECRET_KEY` | Dev fallback | Required cryptographic key when `DJANGO_DEBUG=False`. |
+| `DJANGO_DEBUG` | `True` (dev) | Enables debug mode; set `False` in production. |
+| `DJANGO_ALLOWED_HOSTS` | `localhost,127.0.0.1` | Comma-separated allowed hostnames. |
+| `DJANGO_CSRF_TRUSTED_ORIGINS` | `http://localhost:8000,...` | Trusted origins with scheme for CSRF checks. |
+| `SITE_URL` | `http://localhost:8000` | Base URL used in verification/portal emails (never trusts `Host`). |
+| `DATABASE_URL` | *(empty → SQLite)* | Supabase PostgreSQL Session Pooler URI. |
+| `EMAIL_BACKEND` | Console backend (dev) | Use `django.core.mail.backends.smtp.EmailBackend` in prod. |
+| `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS`, `EMAIL_USE_SSL`, `DEFAULT_FROM_EMAIL` | Local/Gmail defaults | SMTP configuration for outgoing emails. |
+| `AWS_STORAGE_BUCKET_NAME`, `AWS_S3_ENDPOINT_URL`, `AWS_S3_REGION_NAME`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | *(empty → local `media/`)* | Supabase Storage private S3 bucket credentials for production media. |
+| `DJANGO_SECURE_SSL_REDIRECT`, `DJANGO_SECURE_HSTS_SECONDS`, `DJANGO_SECURE_HSTS_PRELOAD` | `True`, `3600`, `True` | Production HTTPS/HSTS security headers. |
 
-1. **Environment Configuration**: Secrets, debug mode, and database credentials are strictly loaded via `.env` and environment variables. `DEBUG` defaults to `False`. When `DEBUG` is `False`, missing `DJANGO_SECRET_KEY` raises `ImproperlyConfigured`.
-2. **Production Headers & SSL**: Production configurations enforce `SECURE_SSL_REDIRECT`, `SESSION_COOKIE_SECURE`, `CSRF_COOKIE_SECURE`, `SESSION_COOKIE_HTTPONLY`, HSTS headers (`SECURE_HSTS_SECONDS=3600`), and `X_FRAME_OPTIONS = 'DENY'`.
-3. **Content Security Policy (CSP)**: Strict Content-Security-Policy middleware restricts script sources to `'self'`, blocking inline script execution and unauthorized remote origins.
-4. **Rate Limiting & Lockout**: Brute-force login attempts are throttled using `django-axes` (5 consecutive failures lock out for 15 minutes by IP and username).
-5. **Strict Auth Validation**:
-   - Minimum password length is enforced at 10 characters with standard Django similarity, common-password, and numeric checks.
-   - Usernames and school email addresses are strictly checked for uniqueness case-insensitively (`iexact`).
-   - Logout is strictly `POST`-only with CSRF token protection.
-   - Redirect targets (`?next=`) are validated with `url_has_allowed_host_and_scheme` to prevent open redirects.
-6. **Upload Sanitization**: Uploaded avatars are restricted to JPEG, PNG, and WebP, capped at 2MB, validated via Pillow file stream inspection, and re-saved to strip unsafe EXIF metadata.
-7. **Supabase Database Protection**: Instructions and SQL script in `docs/SUPABASE_RLS.md` enable PostgreSQL Row Level Security (RLS) on all public schema tables, blocking unauthorized PostgREST/REST access while preserving direct Django database operations.
+---
 
-database password.
+## Running Tests & Commands
+- **Run full test suite:**
+  ```bash
+  python manage.py test
+  ```
+- **Run with coverage (install `requirements-dev.txt` first):**
+  ```bash
+  pip install -r requirements-dev.txt
+  coverage run --source=apps manage.py test
+  coverage report
+  ```
+- **Send daily reminders (see [`docs/SCHEDULING.md`](docs/SCHEDULING.md)):**
+  ```bash
+  python manage.py send_reminders
+  ```
+- **Test email configuration:**
+  ```bash
+  python manage.py send_test_email you@example.com
+  ```
+
+---
+
+## Deployment
+See [`docs/DEPLOY.md`](docs/DEPLOY.md) for Render (`render.yaml`, `Procfile`, `runtime.txt`) and Supabase Storage S3 setup.
+
+---
+
+## Limitations
+- **Individual use per student:** Designed for one student per account; no multi-tenant school admin portal beyond Django `/admin/`.
+- **Web application only:** No native iOS/Android app or offline sync.
+- **Digital verification only:** Supervisor approval links are a simple digital confirmation, not a legally binding e-signature.
+- **No biometric / GPS clock:** Clock In / Clock Out records server local time (`Asia/Manila`) without hardware biometric or geofence verification.

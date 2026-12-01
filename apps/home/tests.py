@@ -161,3 +161,22 @@ class WholeAppPolishTests(TestCase):
                 self.assertContains(resp, '<main id="main-content"')
                 self.assertContains(resp, 'aria-current="page"' if url_name in ('home:home', 'time_log:history', 'summary:index', 'reports:index') else 'LOG·MY·OJT')
 
+    def test_healthz_and_send_test_email_and_site_url(self):
+        from io import StringIO
+        from django.core import mail
+        from django.core.management import call_command
+        from django.test import override_settings
+
+        resp = self.client.get('/healthz/')
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.content, b'ok')
+        self.assertEqual(resp['Content-Type'], 'text/plain')
+
+        mail.outbox = []
+        out = StringIO()
+        with override_settings(SITE_URL='https://logmyojt.example.com'):
+            call_command('send_test_email', 'qa@example.com', stdout=out)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn('https://logmyojt.example.com', mail.outbox[0].body)
+        self.assertIn('Test email sent to qa@example.com.', out.getvalue())
+

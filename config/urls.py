@@ -3,10 +3,12 @@ from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path, re_path
 
+from apps.home.views import healthz_view
 from apps.user_profile.views import protected_media_view
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('healthz/', healthz_view, name='healthz'),
     path('login/', include('apps.login.urls')),
     path('register/', include('apps.register.urls')),
     path('profile/', include('apps.user_profile.urls')),

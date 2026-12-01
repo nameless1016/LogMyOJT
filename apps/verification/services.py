@@ -41,8 +41,9 @@ def _student_display_name(user):
 
 def _build_review_url(request, token):
     path = reverse('verification:review', args=[token])
-    if request is not None:
-        return request.build_absolute_uri(path)
+    base = getattr(settings, 'SITE_URL', '').rstrip('/')
+    if base:
+        return f"{base}{path}"
     return path
 
 
@@ -65,8 +66,9 @@ def load_portal_token(signed_token, max_age=PORTAL_TOKEN_MAX_AGE):
 
 def _build_portal_access_url(request, supervisor_email):
     path = reverse('verification:portal_access', args=[make_portal_token(supervisor_email)])
-    if request is not None:
-        return request.build_absolute_uri(path)
+    base = getattr(settings, 'SITE_URL', '').rstrip('/')
+    if base:
+        return f"{base}{path}"
     return path
 
 

@@ -1,5 +1,7 @@
 # Schema Changes Log
 
+Final schema additions applied beyond the initial ERD baseline (all live in the database and tracked in Django migrations):
+
 | Table | Column / Constraint | Type | Reason |
 | --- | --- | --- | --- |
 | `time_log` | `break_minutes` | `PositiveSmallIntegerField (default=0)` | Store unpaid break minutes per shift for accurate Decimal net hour calculation. |

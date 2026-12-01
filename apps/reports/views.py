@@ -1,8 +1,9 @@
 import os
 
-from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.files.base import ContentFile
+from django.core.files.storage import default_storage
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_POST
@@ -13,17 +14,8 @@ from .models import Report
 from .services import build_report_pdf, get_report_logs_and_totals
 
 
-def _user_reports_dir(user_id):
-    return os.path.abspath(os.path.join(str(settings.MEDIA_ROOT), 'reports', str(user_id)))
-
-
-def _safe_report_disk_path(user_id, filename):
-    base_dir = _user_reports_dir(user_id)
-    safe_name = os.path.basename(filename)
-    full_path = os.path.abspath(os.path.join(base_dir, safe_name))
-    if not full_path.startswith(base_dir + os.sep):
-        raise ValueError('Invalid report path.')
-    return base_dir, full_path
+def _report_storage_key(user_id, report_pk):
+    return f'reports/{int(user_id)}/report-{int(report_pk)}.pdf'
 
 
 @login_required(login_url='login:login')
@@ -51,7 +43,7 @@ def reports_index(request):
 @login_required(login_url='login:login')
 @require_POST
 def generate_report_view(request):
-    """Validate range, build PDF, persist Report row & file, and return PDF attachment."""
+    """Validate range, build PDF, persist Report row & storage file, and return PDF attachment."""
     placement = get_active_placement(request.user)
     profile = getattr(request.user, 'profile', None)
     if placement is None:
@@ -102,10 +94,10 @@ def generate_report_view(request):
     report.file_path = safe_filename
     report.save(update_fields=['file_path'])
 
-    base_dir, full_path = _safe_report_disk_path(request.user.pk, safe_filename)
-    os.makedirs(base_dir, exist_ok=True)
-    with open(full_path, 'wb') as f:
-        f.write(pdf_bytes)
+    storage_key = _report_storage_key(request.user.pk, report.pk)
+    if default_storage.exists(storage_key):
+        default_storage.delete(storage_key)
+    default_storage.save(storage_key, ContentFile(pdf_bytes))
 
     response = HttpResponse(pdf_bytes, content_type='application/pdf')
     response['Content-Disposition'] = f'attachment; filename="{safe_filename}"'
@@ -118,10 +110,10 @@ def download_report_view(request, pk):
     """Download a previously generated report (owner only, 404 otherwise)."""
     report = get_object_or_404(Report, pk=pk, placement__user=request.user)
     safe_filename = f'report-{report.pk}.pdf'
-    base_dir, full_path = _safe_report_disk_path(request.user.pk, safe_filename)
+    storage_key = _report_storage_key(request.user.pk, report.pk)
 
-    if os.path.exists(full_path):
-        with open(full_path, 'rb') as f:
+    if default_storage.exists(storage_key):
+        with default_storage.open(storage_key, 'rb') as f:
             pdf_bytes = f.read()
     else:
         placement = report.placement
@@ -133,9 +125,7 @@ def download_report_view(request, pk):
             only_approved=False,
             include_notes=True,
         )
-        os.makedirs(base_dir, exist_ok=True)
-        with open(full_path, 'wb') as f:
-            f.write(pdf_bytes)
+        default_storage.save(storage_key, ContentFile(pdf_bytes))
 
     response = HttpResponse(pdf_bytes, content_type='application/pdf')
     response['Content-Disposition'] = f'attachment; filename="{safe_filename}"'

@@ -1,5 +1,6 @@
 from decimal import Decimal
 from django.contrib.auth.decorators import login_required
+from django.http import HttpResponse
 from django.shortcuts import render
 from django.utils import timezone
 
@@ -78,3 +79,8 @@ def home_view(request):
         'show_reports_tab': True,
         'active_tab': 'dashboard',
     })
+
+
+def healthz_view(request):
+    """Lightweight unauthenticated health check endpoint for Render/uptime probes."""
+    return HttpResponse('ok', content_type='text/plain', status=200)
