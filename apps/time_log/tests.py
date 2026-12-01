@@ -408,9 +408,9 @@ class SharedBaseTemplateTests(TestCase):
                 self.assertEqual(resp.status_code, 200)
                 self.assertContains(resp, "LOG·MY·OJT")
                 self.assertContains(resp, expected_marker)
-                # Summary is now enabled; Reports stays hidden until enabled
+                # Summary and Reports are now enabled
                 self.assertContains(resp, ">Summary<")
-                self.assertNotContains(resp, ">Reports<")
+                self.assertContains(resp, ">Reports<")
 
     def test_auth_pages_render_with_base_auth(self):
         """Login and register pages render cleanly via base_auth.html."""

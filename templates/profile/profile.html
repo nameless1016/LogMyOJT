@@ -59,6 +59,31 @@
                     {% endif %}
                 </div>
 
+                <div class="field-grid">
+                    <div class="field">
+                        <label for="id_student_id">Student ID</label>
+                        <input type="text" id="id_student_id" name="student_id" maxlength="30" class="form-input{% if form.student_id.errors %} input-error{% endif %}" value="{{ form.student_id.value|default:profile.student_id }}" placeholder="e.g. 2023-00123">
+                        {% if form.student_id.errors %}
+                            <div class="field-error" style="color:#b3261e; font-size:0.85rem; margin-top:0.25rem;">{{ form.student_id.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="field">
+                        <label for="id_course">Course / Program</label>
+                        <input type="text" id="id_course" name="course" maxlength="100" class="form-input{% if form.course.errors %} input-error{% endif %}" value="{{ form.course.value|default:profile.course }}" placeholder="e.g. BS Computer Science">
+                        {% if form.course.errors %}
+                            <div class="field-error" style="color:#b3261e; font-size:0.85rem; margin-top:0.25rem;">{{ form.course.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label for="id_school">School / University</label>
+                    <input type="text" id="id_school" name="school" maxlength="150" class="form-input{% if form.school.errors %} input-error{% endif %}" value="{{ form.school.value|default:profile.school }}" placeholder="e.g. Technological University">
+                    {% if form.school.errors %}
+                        <div class="field-error" style="color:#b3261e; font-size:0.85rem; margin-top:0.25rem;">{{ form.school.errors.0 }}</div>
+                    {% endif %}
+                </div>
+
                 <div class="field">
                     <label for="id_bio">Bio / OJT Objectives</label>
                     <textarea id="id_bio" name="bio" class="form-input{% if form.bio.errors %} input-error{% endif %}" rows="3" placeholder="A short line about your OJT role or training objectives...">{{ form.bio.value|default:profile.bio }}</textarea>

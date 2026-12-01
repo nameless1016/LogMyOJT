@@ -12,3 +12,6 @@
 | `supervisor_verification` | `decision` | `CharField (max_length=10, default='pending')` | Tracks verification state (`pending`, `approved`, `rejected`) for single-use locking. |
 | `ojt_placement` | `daily_hours` | `DecimalField (max_digits=4, decimal_places=2, default=8)` | Target working hours per day used for pace calculations. |
 | `ojt_placement` | `working_days` | `CharField (max_length=13, default='0,1,2,3,4')` | Comma-separated weekday indices (`0`=Mon..`6`=Sun) for pace calculations. |
+| `profile` | `student_id` | `CharField (max_length=30, blank=True)` | Student ID number displayed on generated OJT PDF reports. |
+| `profile` | `course` | `CharField (max_length=100, blank=True)` | Degree/course displayed on generated OJT PDF reports. |
+| `profile` | `school` | `CharField (max_length=150, blank=True)` | School/university name displayed on generated OJT PDF reports. |

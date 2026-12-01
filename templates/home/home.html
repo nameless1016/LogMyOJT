@@ -35,7 +35,7 @@
                     <a href="{% url 'time_log:history' %}?status=pending" class="btn-ghost-sm">Request approval for {{ stats.pending_count }} pending</a>
                     {% endif %}
                     {% if show_reports_tab %}
-                    <a href="#" class="btn-ghost-sm">Generate report</a>
+                    <a href="{% url 'reports:index' %}" class="btn-ghost-sm">Generate report</a>
                     {% endif %}
                 </div>
                 {% endif %}

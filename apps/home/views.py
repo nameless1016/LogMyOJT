@@ -75,6 +75,6 @@ def home_view(request):
         'pace': pace,
         'today_open_log': today_open_log,
         'prev_open_log': prev_open_log,
-        'show_reports_tab': False,
+        'show_reports_tab': True,
         'active_tab': 'dashboard',
     })

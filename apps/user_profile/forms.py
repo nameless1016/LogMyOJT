@@ -31,8 +31,11 @@ class ProfileForm(forms.ModelForm):
 
     class Meta:
         model = Profile
-        fields = ['bio', 'profile_image']
+        fields = ['student_id', 'course', 'school', 'bio', 'profile_image']
         widgets = {
+            'student_id': forms.TextInput(attrs={'class': 'form-input', 'id': 'id_student_id'}),
+            'course': forms.TextInput(attrs={'class': 'form-input', 'id': 'id_course'}),
+            'school': forms.TextInput(attrs={'class': 'form-input', 'id': 'id_school'}),
             'bio': forms.Textarea(attrs={'class': 'form-input', 'rows': 3, 'id': 'id_bio'}),
             'profile_image': forms.FileInput(attrs={'id': 'id_profile_image', 'accept': 'image/jpeg,image/png,image/webp'}),
         }

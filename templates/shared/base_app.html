@@ -52,9 +52,7 @@
             <a href="{% url 'time_log:history' %}" class="app-tab{% if active_tab == 'time_logs' %} is-active{% endif %}"{% if active_tab == 'time_logs' %} aria-current="page"{% endif %}>Time Logs</a>
             <a href="{% url 'time_log:insights' %}" class="app-tab{% if active_tab == 'insights' %} is-active{% endif %}"{% if active_tab == 'insights' %} aria-current="page"{% endif %}>Insights</a>
             <a href="{% url 'summary:index' %}" class="app-tab{% if active_tab == 'summary' %} is-active{% endif %}"{% if active_tab == 'summary' %} aria-current="page"{% endif %}>Summary</a>
-            {% if show_reports_tab %}
-                <a href="{{ reports_url|default:'#' }}" class="app-tab{% if active_tab == 'reports' %} is-active{% endif %}"{% if active_tab == 'reports' %} aria-current="page"{% endif %}>Reports</a>
-            {% endif %}
+            <a href="{% url 'reports:index' %}" class="app-tab{% if active_tab == 'reports' %} is-active{% endif %}"{% if active_tab == 'reports' %} aria-current="page"{% endif %}>Reports</a>
         </div>
     </nav>
 

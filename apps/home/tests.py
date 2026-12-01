@@ -89,7 +89,7 @@ class DashboardTotalsAndPaceTests(TestCase):
         self.assertEqual(resp.context['stats']['progress_percent'], Decimal('20.0'))
         self.assertContains(resp, 'role="progressbar"')
         self.assertContains(resp, 'Request approval for 1 pending')
-        self.assertNotContains(resp, 'Generate report')
+        self.assertContains(resp, 'Generate report')
 
     def test_pace_banner_changes_with_placement_data(self):
         # Scenario 1: on_track (80 remaining over 21 days -> ~3.81 hrs/day <= 8)

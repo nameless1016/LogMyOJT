@@ -1,0 +1,116 @@
+{% extends 'shared/base_app.html' %}
+{% load static %}
+
+{% block title %}Reports · LogMyOJT{% endblock %}
+
+{% block app_css %}
+<link rel="stylesheet" href="{% static 'css/reports/reports.css' %}">
+{% endblock %}
+
+{% block app_content %}
+<div class="dash-body">
+    <div class="dash-container">
+        {% include 'shared/messages.html' %}
+
+        <div class="dash-header">
+            <div>
+                <p class="eyebrow">Coordinator Export</p>
+                <h2>PDF Time Log Reports</h2>
+            </div>
+            <a href="{% url 'home:home' %}" class="btn-ghost-sm">← Back to Dashboard</a>
+        </div>
+
+        {% if placement %}
+        <div class="dash-card-panel reports-form-card">
+            <h3 class="panel-heading">Generate New Report</h3>
+            <p class="reports-sub">
+                Create a printable PDF summary for <strong>{{ placement.company_name }}</strong>
+                ({{ placement.start_date }} to {{ placement.end_date }}).
+            </p>
+
+            {% if form.non_field_errors %}
+            <div class="alert alert-error" role="alert">
+                {{ form.non_field_errors.0 }}
+            </div>
+            {% endif %}
+
+            <form method="post" action="{% url 'reports:generate' %}" class="reports-form">
+                {% csrf_token %}
+                <div class="form-grid-2">
+                    <div class="field">
+                        <label for="{{ form.start_date.id_for_label }}">Start Date</label>
+                        {{ form.start_date }}
+                        {% if form.start_date.errors %}
+                            <div class="field-error">{{ form.start_date.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="field">
+                        <label for="{{ form.end_date.id_for_label }}">End Date</label>
+                        {{ form.end_date }}
+                        {% if form.end_date.errors %}
+                            <div class="field-error">{{ form.end_date.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="reports-options">
+                    <label class="checkbox-label" for="{{ form.only_approved.id_for_label }}">
+                        {{ form.only_approved }}
+                        <span>Approved entries only</span>
+                    </label>
+                    <label class="checkbox-label" for="{{ form.include_notes.id_for_label }}">
+                        {{ form.include_notes }}
+                        <span>Include activity notes</span>
+                    </label>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn-stamp">Generate &amp; Download PDF</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="table-card reports-history-card">
+            <div class="reports-history-head">
+                <h3 class="panel-heading">Past Reports</h3>
+            </div>
+            {% if history %}
+            <table class="reports-table">
+                <thead>
+                    <tr>
+                        <th>Generated</th>
+                        <th>Placement</th>
+                        <th>Hours Included</th>
+                        <th>File</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in history %}
+                    <tr>
+                        <td data-label="Generated">{{ item.generated_at|date:"M d, Y h:i A" }}</td>
+                        <td data-label="Placement">{{ item.placement.company_name }}</td>
+                        <td data-label="Hours Included" class="col-num">{{ item.total_hours_included }} hrs</td>
+                        <td data-label="File" class="col-num">{{ item.file_path }}</td>
+                        <td data-label="Action">
+                            <a href="{% url 'reports:download' item.pk %}" class="btn-ghost-sm">Download</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="reports-empty">
+                <p>No reports generated yet.</p>
+            </div>
+            {% endif %}
+        </div>
+        {% else %}
+        <div class="table-card reports-empty">
+            <p>Set up an OJT placement first to generate PDF reports.</p>
+            <a href="{% url 'placement:placement' %}" class="btn-stamp">Set Up Placement</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
