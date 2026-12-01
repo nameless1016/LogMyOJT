@@ -64,4 +64,22 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
   });
+
+  // Auto-submit "Share my progress" toggle
+  const sharingToggle = document.querySelector('.school-sharing-autosave');
+  if (sharingToggle) {
+    sharingToggle.addEventListener('change', function () {
+      sharingToggle.closest('form').submit();
+    });
+  }
+
+  // Confirm before leaving section
+  const leaveForm = document.querySelector('.leave-section-form');
+  if (leaveForm) {
+    leaveForm.addEventListener('submit', function (e) {
+      if (!window.confirm('Leave this section? Your coordinator will no longer see your progress.')) {
+        e.preventDefault();
+      }
+    });
+  }
 });

@@ -171,3 +171,120 @@ class SchoolAdminFoundationTests(TestCase):
         )
         hacker = User.objects.get(username='hacker1')
         self.assertFalse(is_coordinator(hacker))
+
+
+class StudentSectionJoinTests(TestCase):
+    def setUp(self):
+        from django.core.cache import cache
+        cache.clear()
+
+        self.coord = User.objects.create_user(
+            username='s_coord',
+            password='Password123!',
+            first_name='Prof',
+            last_name='Reyes',
+        )
+        Profile.objects.create(user=self.coord, role='coordinator')
+        self.section = Section.objects.create(name='BSIT 4A', term='OJT 2026', coordinator=self.coord)
+        self.inactive_section = Section.objects.create(
+            name='Old Sec',
+            term='OJT 2025',
+            coordinator=self.coord,
+            is_active=False,
+        )
+
+        self.student = User.objects.create_user(username='s_stud', password='Password123!')
+        self.profile = Profile.objects.create(user=self.student, role='student')
+
+    def test_join_requires_explicit_consent(self):
+        self.client.force_login(self.student)
+        resp = self.client.post(
+            reverse('school_admin:join'),
+            {'invite_code': self.section.invite_code.lower()},
+            follow=True,
+        )
+        self.assertContains(resp, 'must agree to share')
+        self.profile.refresh_from_db()
+        self.assertIsNone(self.profile.section)
+        self.assertFalse(self.profile.share_with_school)
+
+    def test_valid_code_case_insensitive_with_spaces_joins(self):
+        self.client.force_login(self.student)
+        resp = self.client.post(
+            reverse('school_admin:join'),
+            {'invite_code': f"  {self.section.invite_code.lower()}  ", 'consent': 'on'},
+            follow=True,
+        )
+        self.assertContains(resp, 'BSIT 4A')
+        self.profile.refresh_from_db()
+        self.assertEqual(self.profile.section, self.section)
+        self.assertTrue(self.profile.share_with_school)
+        self.assertEqual(list(students_visible_to(self.coord)), [self.profile])
+
+    def test_wrong_or_inactive_code_returns_generic_invalid_code(self):
+        self.client.force_login(self.student)
+        for bad_code in ('WRONGCODE', self.inactive_section.invite_code):
+            resp = self.client.post(
+                reverse('school_admin:join'),
+                {'invite_code': bad_code, 'consent': 'on'},
+                follow=True,
+            )
+            self.assertContains(resp, 'Invalid code')
+            self.profile.refresh_from_db()
+            self.assertIsNone(self.profile.section)
+
+    def test_toggle_sharing_off_and_on_updates_coordinator_visibility(self):
+        self.profile.section = self.section
+        self.profile.share_with_school = True
+        self.profile.save()
+        self.assertEqual(list(students_visible_to(self.coord)), [self.profile])
+
+        self.client.force_login(self.student)
+        self.client.post(reverse('school_admin:sharing'), {}, follow=True)
+        self.assertEqual(list(students_visible_to(self.coord)), [])
+
+        self.client.post(reverse('school_admin:sharing'), {'share_with_school': 'on'}, follow=True)
+        self.assertEqual(list(students_visible_to(self.coord)), [self.profile])
+
+    def test_leave_section_clears_section_and_consent(self):
+        self.profile.section = self.section
+        self.profile.share_with_school = True
+        self.profile.save()
+
+        self.client.force_login(self.student)
+        resp = self.client.post(reverse('school_admin:leave'), follow=True)
+        self.assertContains(resp, 'left the section')
+        self.profile.refresh_from_db()
+        self.assertIsNone(self.profile.section)
+        self.assertFalse(self.profile.share_with_school)
+        self.assertEqual(list(students_visible_to(self.coord)), [])
+
+    def test_join_rate_limit_blocks_after_10_attempts(self):
+        self.client.force_login(self.student)
+        for _ in range(10):
+            resp = self.client.post(
+                reverse('school_admin:join'),
+                {'invite_code': 'BADCODE', 'consent': 'on'},
+                follow=True,
+            )
+            self.assertContains(resp, 'Invalid code')
+
+        blocked = self.client.post(
+            reverse('school_admin:join'),
+            {'invite_code': self.section.invite_code, 'consent': 'on'},
+            follow=True,
+        )
+        self.assertContains(blocked, 'Too many join attempts')
+        self.profile.refresh_from_db()
+        self.assertIsNone(self.profile.section)
+
+    def test_coordinator_cannot_join_section_as_student(self):
+        self.client.force_login(self.coord)
+        resp = self.client.post(
+            reverse('school_admin:join'),
+            {'invite_code': self.section.invite_code, 'consent': 'on'},
+        )
+        self.assertRedirects(resp, reverse('school_admin:dashboard'))
+        coord_profile = Profile.objects.get(user=self.coord)
+        self.assertIsNone(coord_profile.section)
+

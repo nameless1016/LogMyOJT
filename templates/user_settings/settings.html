@@ -89,6 +89,58 @@
                 <a href="{% url 'login:password_change' %}" class="btn-stamp-sm security-link">Change password</a>
             </div>
 
+            {% if not is_coord %}
+            <div class="settings-section-divider school-card-section">
+                <div class="label-text section-heading">School</div>
+                {% if profile and profile.section %}
+                    <div class="school-enrolled-info">
+                        <div>
+                            <div class="label-text">{{ profile.section.name }} ({{ profile.section.term }})</div>
+                            <div class="label-help">
+                                Coordinator: {{ profile.section.coordinator.get_full_name|default:profile.section.coordinator.username }}
+                            </div>
+                        </div>
+                    </div>
+
+                    <form method="post" action="{% url 'school_admin:sharing' %}" class="school-sharing-form">
+                        {% csrf_token %}
+                        <div class="toggle-row">
+                            <div>
+                                <div class="label-text">Share my progress</div>
+                                <div class="label-help">Allow your coordinator to view your OJT progress and PDF reports.</div>
+                            </div>
+                            <label class="switch">
+                                <input type="checkbox" name="share_with_school" class="school-sharing-autosave" {% if profile.share_with_school %}checked{% endif %} aria-label="Share my progress">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                        <noscript><button type="submit" class="btn-ghost-sm">Update sharing</button></noscript>
+                    </form>
+
+                    <form method="post" action="{% url 'school_admin:leave' %}" class="leave-section-form" data-no-submit-guard="1">
+                        {% csrf_token %}
+                        <button type="submit" class="btn-ghost-sm btn-leave-section">Leave section</button>
+                    </form>
+                {% else %}
+                    <p class="school-privacy-note">
+                        Your name, company, hours completed, required hours, percent, pace status, verification status and your PDF reports. They cannot see your bio, photo, notes unless included in a report, or change anything.
+                    </p>
+                    <form method="post" action="{% url 'school_admin:join' %}" class="school-join-form">
+                        {% csrf_token %}
+                        <div class="field">
+                            <label for="id_invite_code">Invite code from your coordinator</label>
+                            <input type="text" id="id_invite_code" name="invite_code" maxlength="10" class="form-input" placeholder="e.g. AB7K9M2P" required>
+                        </div>
+                        <div class="school-consent-row">
+                            <input type="checkbox" id="id_share_consent" name="consent" required>
+                            <label for="id_share_consent">I agree to share this with my coordinator</label>
+                        </div>
+                        <button type="submit" class="btn-stamp">Join</button>
+                    </form>
+                {% endif %}
+            </div>
+            {% endif %}
+
             <div class="settings-section-divider danger-zone">
                 <div class="label-text section-heading danger-title">Danger Zone</div>
                 <div class="label-help section-help">Export your records or permanently delete your account.</div>

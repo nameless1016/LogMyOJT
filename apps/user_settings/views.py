@@ -9,7 +9,9 @@ from django.shortcuts import redirect, render
 from django.views.decorators.http import require_GET, require_POST
 
 from apps.placement.models import OJTPlacement
+from apps.school_admin.permissions import is_coordinator
 from apps.time_log.models import TimeLog
+from apps.user_profile.models import Profile
 from .models import UserSettings
 
 
@@ -68,10 +70,16 @@ def settings_view(request):
         messages.success(request, 'Settings saved successfully.')
         return redirect('user_settings:settings')
 
-    profile = getattr(request.user, 'profile', None)
+    profile = (
+        Profile.objects
+        .select_related('section', 'section__coordinator')
+        .filter(user=request.user)
+        .first()
+    )
     return render(request, 'user_settings/settings.html', {
         'settings_obj': settings_obj,
         'profile': profile,
+        'is_coord': is_coordinator(request.user),
         'active_tab': 'settings',
     })
 
