@@ -78,7 +78,7 @@ class Command(BaseCommand):
                     'student_id': '2023-1003',
                     'course': 'BSIT',
                     'company': 'CloudBridge Inc.',
-                    'required': Decimal('88.00'),
+                    'required': Decimal('96.00'),
                     'start_offset': -20,
                     'end_offset': 7,
                     'logs': [(1, Decimal('8.00'), 'approved')],

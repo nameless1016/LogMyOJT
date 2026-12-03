@@ -188,6 +188,14 @@ def _send_verification_email(recipient_email, student_name, entries_with_urls, e
         html_message=html_body,
     )
 
+    if settings.DEBUG and settings.EMAIL_BACKEND == 'django.core.mail.backends.console.EmailBackend':
+        print("\n[DEV VERIFICATION LINKS - copy without line-wrap '=']")
+        for time_log, review_url in entries_with_urls:
+            print(f"  Review ({time_log.log_date:%Y-%m-%d}): {review_url}")
+        if portal_url:
+            print(f"  Supervisor Portal: {portal_url}")
+        print()
+
 
 def request_approval(time_log, request=None):
     """Create or refresh a verification token for one time log and email the supervisor."""

@@ -463,3 +463,101 @@ input[type="password"]::-ms-clear {
     scroll-behavior: auto !important;
   }
 }
+
+/* Shared App Page Shell, Cards, and Ghost Buttons */
+.dashboard {
+  min-height: 100vh;
+  background: var(--parchment);
+  display: flex;
+  flex-direction: column;
+}
+
+.term-tag {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.75rem;
+  color: var(--parchment-line);
+  opacity: 0.9;
+  letter-spacing: 0.05em;
+}
+
+.dash-body {
+  flex: 1;
+  padding: 2.5rem 1.5rem;
+}
+
+.dash-container {
+  max-width: 960px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.dash-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-bottom: 1.8rem;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.dash-header .eyebrow {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.8rem;
+  color: var(--stamp-text, var(--stamp));
+  letter-spacing: 0.04em;
+  margin: 0 0 0.3rem;
+  text-transform: uppercase;
+}
+
+.dash-header h2 {
+  font-family: 'Fraunces', serif;
+  font-size: 2rem;
+  font-weight: 500;
+  color: var(--ink);
+  margin: 0;
+}
+
+.dash-card-panel {
+  background: var(--card-bg, #ffffff);
+  border: 1.5px solid var(--card-border, var(--parchment-line));
+  border-radius: 8px;
+  padding: 1.75rem;
+  box-shadow: var(--shadow-soft);
+  text-align: left;
+}
+
+.panel-heading {
+  font-family: 'Fraunces', serif;
+  font-size: 1.25rem;
+  font-weight: 500;
+  color: var(--ink);
+  margin: 0 0 0.75rem;
+}
+
+.table-card {
+  background: var(--card-bg, #ffffff);
+  border: 1.5px solid var(--card-border, var(--parchment-line));
+  border-radius: 8px;
+  box-shadow: var(--shadow-soft);
+  overflow: hidden;
+}
+
+.btn-ghost-sm {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 1px solid var(--card-border, var(--parchment-line));
+  padding: 0.4rem 0.75rem;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  cursor: pointer;
+  color: var(--text);
+  font-family: 'IBM Plex Mono', monospace;
+  text-decoration: none;
+  transition: background 0.15s ease;
+}
+
+.btn-ghost-sm:hover {
+  background: var(--parchment);
+}
